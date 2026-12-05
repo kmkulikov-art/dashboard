@@ -13,6 +13,8 @@
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
       --accent-blue: #38bdf8;
+      --aurora-green: #2dd4bf;
+      --aurora-purple: #a855f7;
       --cheap: #22c55e;
       --normal: #eab308;
       --peak: #ef4444;
@@ -34,8 +36,8 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      padding: 18px 22px;
-      gap: 16px;
+      padding: 16px 20px;
+      gap: 14px;
     }
 
     header {
@@ -45,29 +47,29 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px 22px;
+      padding: 10px 20px;
       flex-shrink: 0;
     }
 
     .location-date {
       display: flex;
       align-items: baseline;
-      gap: 16px;
+      gap: 14px;
     }
 
     .location-badge {
       background: var(--bg-sub);
       border: 1px solid var(--border);
-      padding: 5px 14px;
+      padding: 4px 12px;
       border-radius: 8px;
       font-weight: 700;
-      font-size: 1.15rem;
+      font-size: 1.05rem;
       color: var(--accent-blue);
       letter-spacing: 0.5px;
     }
 
     .current-date {
-      font-size: 1.35rem;
+      font-size: 1.25rem;
       font-weight: 600;
       color: var(--text-main);
     }
@@ -75,14 +77,14 @@
     .clock-status {
       display: flex;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
     }
 
     .update-info {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       color: var(--cheap);
     }
 
@@ -104,7 +106,7 @@
     }
 
     .clock {
-      font-size: 2rem;
+      font-size: 1.85rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: 1px;
@@ -112,9 +114,16 @@
 
     main {
       display: grid;
-      grid-template-columns: 37% 1fr;
-      gap: 18px;
+      grid-template-columns: 36% 1fr;
+      gap: 16px;
       flex: 1;
+      min-height: 0;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
       min-height: 0;
     }
 
@@ -122,22 +131,126 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px 20px;
+      padding: 15px 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       min-height: 0;
     }
 
+    .panel.compact-elec {
+      flex: 1;
+      padding: 13px 18px 15px;
+    }
+
+    .aurora-banner {
+      background: linear-gradient(115deg, rgba(16, 42, 67, 0.95) 0%, rgba(28, 25, 64, 0.95) 60%, rgba(15, 48, 56, 0.95) 100%);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      border-radius: 15px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .aurora-banner.active-high {
+      border-color: rgba(45, 212, 191, 0.85);
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.18);
+    }
+
+    .aurora-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .aurora-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: rgba(11, 19, 36, 0.65);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .aurora-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .aurora-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--aurora-green);
+    }
+
+    .aurora-verdict {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .aurora-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .aurora-metrics {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .aurora-pill {
+      background: rgba(11, 19, 36, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 5px 10px;
+      text-align: center;
+      min-width: 68px;
+    }
+
+    .aurora-pill-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .aurora-pill-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+
     .panel-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 9px;
     }
 
     .panel-title {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 700;
       letter-spacing: 1px;
       color: var(--text-muted);
@@ -145,7 +258,7 @@
     }
 
     .source-tag {
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 700;
       padding: 3px 9px;
       border-radius: 6px;
@@ -157,8 +270,8 @@
     .weather-now-card {
       background: var(--bg-sub);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 20px;
+      border-radius: 13px;
+      padding: 13px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -167,103 +280,103 @@
     .weather-main-left {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
     }
 
     .weather-icon-big {
-      font-size: 3.6rem;
+      font-size: 3.2rem;
       line-height: 1;
     }
 
     .temp-big {
-      font-size: 3.4rem;
+      font-size: 3.1rem;
       font-weight: 800;
       line-height: 1;
       font-variant-numeric: tabular-nums;
     }
 
     .weather-desc {
-      font-size: 1.05rem;
+      font-size: 1rem;
       color: var(--text-muted);
-      margin-top: 6px;
+      margin-top: 5px;
     }
 
     .weather-metrics {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 10px;
+      gap: 9px;
+      margin-top: 9px;
     }
 
     .metric-box {
       background: var(--bg-sub);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 14px;
+      padding: 8px 12px;
     }
 
     .metric-label {
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
       text-transform: uppercase;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .metric-val {
-      font-size: 1.35rem;
+      font-size: 1.25rem;
       font-weight: 700;
     }
 
     .sub-section-title {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      margin: 12px 0 8px;
+      margin: 10px 0 6px;
     }
 
     .hourly-weather {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 7px;
     }
 
     .hour-w-card {
       background: var(--bg-sub);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 6px;
+      padding: 7px 5px;
       text-align: center;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .hour-w-time {
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       color: var(--text-muted);
       font-weight: 600;
     }
 
     .hour-w-icon {
-      font-size: 1.5rem;
+      font-size: 1.4rem;
     }
 
     .hour-w-temp {
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       font-weight: 700;
     }
 
     .hour-w-pop {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--accent-blue);
     }
 
     .daily-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .day-row {
@@ -273,8 +386,8 @@
       background: var(--bg-sub);
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 7px 12px;
-      font-size: 0.98rem;
+      padding: 6px 11px;
+      font-size: 0.94rem;
     }
 
     .day-name {
@@ -283,13 +396,13 @@
 
     .day-icon {
       text-align: center;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
     }
 
     .day-pop {
       color: var(--accent-blue);
       text-align: center;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
     }
 
     .day-temps {
@@ -306,14 +419,14 @@
     .price-cards {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
+      gap: 10px;
     }
 
     .price-card {
       background: var(--bg-sub);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
+      border-radius: 11px;
+      padding: 10px 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -335,7 +448,7 @@
     }
 
     .p-card-label {
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       font-weight: 700;
       color: var(--text-muted);
       text-transform: uppercase;
@@ -343,31 +456,31 @@
     }
 
     .p-card-value {
-      font-size: 2.35rem;
+      font-size: 1.95rem;
       font-weight: 800;
-      margin: 6px 0 4px;
+      margin: 3px 0 2px;
       font-variant-numeric: tabular-nums;
       line-height: 1.1;
     }
 
     .p-card-value.small-val {
-      font-size: 1.75rem;
+      font-size: 1.45rem;
     }
 
     .p-card-sub {
-      font-size: 0.88rem;
+      font-size: 0.82rem;
       color: var(--text-muted);
     }
 
     .chart-wrapper {
       background: var(--bg-sub);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px 10px;
+      border-radius: 13px;
+      padding: 11px 14px 8px;
       flex: 1;
       display: flex;
       flex-direction: column;
-      margin-top: 14px;
+      margin-top: 10px;
       min-height: 0;
     }
 
@@ -375,25 +488,25 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .legend {
       display: flex;
-      gap: 14px;
-      font-size: 0.85rem;
+      gap: 12px;
+      font-size: 0.82rem;
       color: var(--text-muted);
     }
 
     .legend-item {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .legend-box {
-      width: 11px;
-      height: 11px;
+      width: 10px;
+      height: 10px;
       border-radius: 3px;
     }
 
@@ -403,7 +516,7 @@
       display: flex;
       align-items: flex-end;
       gap: 4px;
-      padding: 24px 6px 24px 34px;
+      padding: 22px 6px 22px 34px;
       border-bottom: 1px solid var(--border);
       min-height: 0;
     }
@@ -411,13 +524,13 @@
     .y-axis {
       position: absolute;
       left: 0;
-      top: 20px;
-      bottom: 24px;
+      top: 18px;
+      bottom: 22px;
       width: 28px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
       text-align: right;
       padding-right: 6px;
@@ -462,10 +575,10 @@
 
     .bar-val-tag {
       position: absolute;
-      top: -20px;
+      top: -19px;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: #fff;
       background: rgba(15, 23, 42, 0.85);
@@ -476,8 +589,8 @@
 
     .bar-hour-label {
       position: absolute;
-      bottom: -21px;
-      font-size: 0.75rem;
+      bottom: -20px;
+      font-size: 0.74rem;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
@@ -495,7 +608,7 @@
       position: absolute;
       top: 0;
       left: 4px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       color: var(--accent-blue);
       background: rgba(11, 19, 36, 0.9);
@@ -522,7 +635,6 @@
   </header>
 
   <main>
-    <!-- ЛЕВАЯ ПАНЕЛЬ: ПОГОДА -->
     <section class="panel">
       <div>
         <div class="panel-header">
@@ -561,50 +673,98 @@
       </div>
     </section>
 
-    <!-- ПРАВАЯ ПАНЕЛЬ: PÖRSSISÄHKÖ -->
-    <section class="panel">
-      <div>
-        <div class="panel-header">
-          <span class="panel-title">Биржевое электричество (с НДС 25.5%)</span>
-          <span class="source-tag">PÖRSSISÄHKÖ</span>
+    <div class="right-column">
+      <div class="aurora-banner" id="auroraBanner">
+        <div class="aurora-left">
+          <div class="aurora-logo" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+              <defs>
+                <linearGradient id="auroraGrad" x1="4" y1="26" x2="28" y2="6" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2dd4bf" />
+                  <stop offset="55%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#c084fc" />
+                </linearGradient>
+              </defs>
+              <path d="M5 23C6.5 15 11 10 16.5 9C21.5 8.1 25 11 27 14.5" stroke="url(#auroraGrad)" stroke-width="2.6" stroke-linecap="round" />
+              <path d="M8 26C9.5 19.5 13 15.5 18 14.5C22 13.7 25 15.8 26.5 18.5" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-opacity="0.85" />
+              <circle cx="24" cy="7" r="1.6" fill="#e879f9" />
+              <circle cx="11" cy="7.5" r="1.2" fill="#5eead4" />
+            </svg>
+          </div>
+          <div style="min-width: 0;">
+            <div class="aurora-title-row">
+              <span class="aurora-title">Северное сияние</span>
+              <span class="source-tag" style="padding: 1px 6px; font-size: 0.7rem;">NOAA · 64°N</span>
+            </div>
+            <div class="aurora-verdict" id="auroraVerdict">Оценка условий для Pyhäntä...</div>
+            <div class="aurora-sub" id="auroraSub">Загрузка геомагнитных данных и облачности...</div>
+          </div>
         </div>
 
-        <div class="price-cards">
-          <div class="price-card" id="cardNow">
-            <div class="p-card-label">Цена сейчас</div>
-            <div class="p-card-value" id="priceNow">--</div>
-            <div class="p-card-sub">ц/кВт·ч</div>
+        <div class="aurora-metrics">
+          <div class="aurora-pill">
+            <div class="aurora-pill-label">Kp сейчас</div>
+            <div class="aurora-pill-val" id="auroraKpNow" style="color: var(--aurora-green);">--</div>
           </div>
-
-          <div class="price-card">
-            <div class="p-card-label">Средняя / Диапазон</div>
-            <div class="p-card-value" id="priceAvg">--</div>
-            <div class="p-card-sub" id="priceRange">Мин -- · Макс --</div>
+          <div class="aurora-pill">
+            <div class="aurora-pill-label">Kp ночь</div>
+            <div class="aurora-pill-val" id="auroraKpNight" style="color: var(--accent-blue);">--</div>
           </div>
-
-          <div class="price-card">
-            <div class="p-card-label">Лучшее окно (3 ч)</div>
-            <div class="p-card-value small-val" id="bestWindow">--:--</div>
-            <div class="p-card-sub" id="bestWindowAvg">Средн. -- ц/кВт·ч</div>
+          <div class="aurora-pill">
+            <div class="aurora-pill-label">Bz (nT)</div>
+            <div class="aurora-pill-val" id="auroraBz">--</div>
+          </div>
+          <div class="aurora-pill">
+            <div class="aurora-pill-label">Шанс</div>
+            <div class="aurora-pill-val" id="auroraChance">--%</div>
           </div>
         </div>
       </div>
 
-      <div class="chart-wrapper">
-        <div class="chart-top-bar">
-          <span class="panel-title" style="font-size: 0.85rem;">Почасовые цены (сегодня и завтра)</span>
-          <div class="legend">
-            <div class="legend-item"><span class="legend-box" style="background: var(--cheap);"></span>Дёшево (<6ц)</div>
-            <div class="legend-item"><span class="legend-box" style="background: var(--normal);"></span>Норма (6–15ц)</div>
-            <div class="legend-item"><span class="legend-box" style="background: var(--peak);"></span>Пик (>15ц)</div>
+      <section class="panel compact-elec">
+        <div>
+          <div class="panel-header">
+            <span class="panel-title">Биржевое электричество (с НДС 25.5%)</span>
+            <span class="source-tag">PÖRSSISÄHKÖ</span>
+          </div>
+
+          <div class="price-cards">
+            <div class="price-card" id="cardNow">
+              <div class="p-card-label">Цена сейчас</div>
+              <div class="p-card-value" id="priceNow">--</div>
+              <div class="p-card-sub">ц/кВт·ч</div>
+            </div>
+
+            <div class="price-card">
+              <div class="p-card-label">Средняя / Диапазон</div>
+              <div class="p-card-value" id="priceAvg">--</div>
+              <div class="p-card-sub" id="priceRange">Мин -- · Макс --</div>
+            </div>
+
+            <div class="price-card">
+              <div class="p-card-label">Лучшее окно (3 ч)</div>
+              <div class="p-card-value small-val" id="bestWindow">--:--</div>
+              <div class="p-card-sub" id="bestWindowAvg">Средн. -- ц/кВт·ч</div>
+            </div>
           </div>
         </div>
 
-        <div class="chart-area" id="chartArea">
-          <div class="y-axis" id="yAxis"></div>
+        <div class="chart-wrapper">
+          <div class="chart-top-bar">
+            <span class="panel-title" style="font-size: 0.82rem;">Почасовые цены (сегодня и завтра)</span>
+            <div class="legend">
+              <div class="legend-item"><span class="legend-box" style="background: var(--cheap);"></span>Дёшево (<6ц)</div>
+              <div class="legend-item"><span class="legend-box" style="background: var(--normal);"></span>Норма (6–15ц)</div>
+              <div class="legend-item"><span class="legend-box" style="background: var(--peak);"></span>Пик (>15ц)</div>
+            </div>
+          </div>
+
+          <div class="chart-area" id="chartArea">
+            <div class="y-axis" id="yAxis"></div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
   <script>
@@ -612,6 +772,8 @@
     const LON = 26.3292;
     const CHEAP_LIMIT = 6.0;
     const PEAK_LIMIT = 15.0;
+
+    let latestCloudHourly = null;
 
     function updateClock() {
       const now = new Date();
@@ -657,7 +819,6 @@
       return temp;
     }
 
-    // Загрузка погоды: сначала FMI, если заблокировано/недоступно — запасной Open-Meteo
     async function loadWeather() {
       try {
         const fmiUrl = `https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::forecast::edited::weather::scandinavia::point::simple&latlon=${LAT},${LON}×tep=60¶meters=Temperature,WindSpeedMS,Precipitation1h,SmartSymbol`;
@@ -682,16 +843,21 @@
         renderWeatherPoints(points, 'FMI', true);
       } catch (fmiErr) {
         console.warn('FMI fallback to Open-Meteo:', fmiErr);
-        const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m&wind_speed_unit=ms&timezone=Europe%2FHelsinki&forecast_days=6`;
+        const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,cloud_cover&wind_speed_unit=ms&timezone=Europe%2FHelsinki&forecast_days=6`;
         const resp = await fetch(omUrl);
         if (!resp.ok) throw new Error('Weather API error');
         const data = await resp.json();
+        latestCloudHourly = data.hourly.time.map((t, i) => ({
+          time: new Date(t),
+          cloud: data.hourly.cloud_cover[i]
+        }));
         const points = data.hourly.time.map((t, i) => ({
           time: new Date(t),
           Temperature: data.hourly.temperature_2m[i],
           WindSpeedMS: data.hourly.wind_speed_10m[i],
           Precipitation1h: data.hourly.precipitation[i],
-          WmoCode: data.hourly.weather_code[i]
+          WmoCode: data.hourly.weather_code[i],
+          CloudCover: data.hourly.cloud_cover[i]
         }));
         renderWeatherPoints(points, 'OPEN-METEO', false);
       }
@@ -772,11 +938,125 @@
       });
     }
 
-    // Загрузка цен на электричество (с поддержкой CORS для GitHub Pages)
+    function describeBz(bz) {
+      if (bz === null || isNaN(bz)) {
+        return { text: 'Bz нет данных — вероятность разгорания не оценена', isFavorable: false };
+      }
+      if (bz <= -5) {
+        return { text: 'Bz в минусе — сияние разгорается даже при невысоком Kp', isFavorable: true };
+      }
+      if (bz <= -2) {
+        return { text: 'Bz слабо отрицательный — возможны умеренные вспышки', isFavorable: true };
+      }
+      if (bz < 2) {
+        return { text: 'Bz около нуля — вероятность разгорания ниже обычного', isFavorable: false };
+      }
+      return { text: 'Bz в плюсе — вероятность разгорания низкая, на мороз зря не выходить', isFavorable: false };
+    }
+
+    async function loadAurora() {
+      const [kpRes, magRes] = await Promise.allSettled([
+        fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.ok ? r.json() : Promise.reject('Kp HTTP')),
+        fetch('https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json').then(r => r.ok ? r.json() : Promise.reject('Mag HTTP'))
+      ]);
+
+      let kpNow = null;
+      let kpNightMax = null;
+      if (kpRes.status === 'fulfilled' && Array.isArray(kpRes.value) && kpRes.value.length > 1) {
+        const now = new Date();
+        const rows = kpRes.value.slice(1).map(r => ({
+          time: new Date(r[0].replace(' ', 'T') + 'Z'),
+          kp: parseFloat(r[1])
+        })).filter(x => !isNaN(x.kp) && !isNaN(x.time.getTime()));
+
+        if (rows.length) {
+          const pastOrCur = rows.filter(x => x.time <= now);
+          kpNow = (pastOrCur.length ? pastOrCur[pastOrCur.length - 1] : rows[0]).kp;
+
+          const nightWindow = rows.filter(x => {
+            const diffH = (x.time - now) / 3600000;
+            const hr = x.time.getHours();
+            return diffH >= -1 && diffH <= 18 && (hr >= 18 || hr <= 4);
+          });
+          if (nightWindow.length) {
+            kpNightMax = Math.max(...nightWindow.map(x => x.kp));
+          } else {
+            kpNightMax = kpNow;
+          }
+        }
+      }
+
+      let bzNow = null;
+      if (magRes.status === 'fulfilled' && Array.isArray(magRes.value) && magRes.value.length > 1) {
+        for (let i = magRes.value.length - 1; i >= 1; i--) {
+          const val = parseFloat(magRes.value[i][3]);
+          if (!isNaN(val)) {
+            bzNow = val;
+            break;
+          }
+        }
+      }
+
+      if (kpNow === null && bzNow === null) {
+        throw new Error('NOAA недоступен');
+      }
+
+      let nightCloud = null;
+      if (Array.isArray(latestCloudHourly) && latestCloudHourly.length) {
+        const now = new Date();
+        const cloudNight = latestCloudHourly.filter(pt => {
+          const diffH = (pt.time - now) / 3600000;
+          const hr = pt.time.getHours();
+          return diffH >= -1 && diffH <= 16 && (hr >= 20 || hr <= 3) && typeof pt.cloud === 'number';
+        });
+        if (cloudNight.length) {
+          nightCloud = Math.round(cloudNight.reduce((s, x) => s + x.cloud, 0) / cloudNight.length);
+        }
+      }
+
+      const effectiveKp = Math.max(kpNow ?? 0, (kpNightMax ?? 0) * 0.85);
+      let geoScore = Math.min(100, Math.max(5, effectiveKp * 18 + (bzNow !== null && bzNow < 0 ? Math.min(25, Math.abs(bzNow) * 3.5) : 0)));
+      const clearFactor = nightCloud !== null ? Math.max(0.15, 1 - (nightCloud / 100) * 0.82) : 0.7;
+      const chancePct = Math.min(99, Math.max(3, Math.round(geoScore * clearFactor)));
+
+      document.getElementById('auroraKpNow').textContent = kpNow !== null ? kpNow.toFixed(1) : '--';
+      document.getElementById('auroraKpNight').textContent = kpNightMax !== null ? kpNightMax.toFixed(1) : '--';
+      const bzEl = document.getElementById('auroraBz');
+      if (bzNow !== null) {
+        bzEl.textContent = `${bzNow > 0 ? '+' : ''}${bzNow.toFixed(1)}`;
+        bzEl.style.color = bzNow <= -5 ? 'var(--aurora-green)' : bzNow < 0 ? 'var(--accent-blue)' : 'var(--text-muted)';
+      } else {
+        bzEl.textContent = '--';
+      }
+
+      const chanceEl = document.getElementById('auroraChance');
+      chanceEl.textContent = `${chancePct}%`;
+      chanceEl.style.color = chancePct >= 55 ? 'var(--aurora-green)' : chancePct >= 25 ? 'var(--normal)' : 'var(--text-muted)';
+
+      const banner = document.getElementById('auroraBanner');
+      const verdictEl = document.getElementById('auroraVerdict');
+      const subEl = document.getElementById('auroraSub');
+
+      banner.classList.toggle('active-high', chancePct >= 50 || (kpNightMax ?? 0) >= 4.5);
+
+      if (chancePct >= 60) {
+        verdictEl.textContent = 'Высокий шанс увидеть сияние — можно смотреть небо!';
+      } else if (chancePct >= 30) {
+        verdictEl.textContent = 'Умеренный шанс сияния в тёмные часы';
+      } else if (nightCloud !== null && nightCloud >= 80) {
+        verdictEl.textContent = 'Небо затянуто облаками — вероятность увидеть слабая';
+      } else {
+        verdictEl.textContent = 'Спокойная обстановка — шанс на улице невысокий';
+      }
+
+      const bzInfo = describeBz(bzNow);
+      const cloudPart = nightCloud !== null ? `Облачность ночью ~${nightCloud}%` : 'Облачность уточняется';
+      subEl.textContent = `${bzInfo.text} · ${cloudPart}`;
+    }
+
     async function loadElectricityPrices() {
       let hours = [];
 
-      // Источник 1: api.spot-hinta.fi (открытый CORS, цены уже в EUR/kWh с НДС)
       try {
         const resp = await fetch('https://api.spot-hinta.fi/TodayAndDayForward');
         if (!resp.ok) throw new Error('spot-hinta HTTP ' + resp.status);
@@ -796,7 +1076,6 @@
           }))
           .sort((a, b) => a.date - b.date);
       } catch (err1) {
-        // Источник 2 (резерв): porssisahko.net через CORS-шлюз
         console.warn('spot-hinta fallback:', err1);
         const target = encodeURIComponent('https://api.porssisahko.net/v1/latest-prices.json');
         const resp2 = await fetch(`https://api.allorigins.win/raw?url=${target}`);
@@ -881,7 +1160,7 @@
         if (i > 0) {
           const line = document.createElement('div');
           line.className = 'grid-line';
-          line.style.bottom = `${24 + ((chartArea.clientHeight - 48) * (i / 4))}px`;
+          line.style.bottom = `${22 + ((chartArea.clientHeight - 44) * (i / 4))}px`;
           chartArea.appendChild(line);
         }
       }
@@ -909,49 +1188,3 @@
         const bar = document.createElement('div');
         bar.className = `bar ${colorCls} ${isPast ? 'past' : ''} ${isCurrent ? 'current' : ''}`;
         bar.style.height = `${heightPct}%`;
-
-        if (isCurrent) {
-          bar.innerHTML = `<div class="bar-val-tag">${h.price.toFixed(1)}</div>`;
-        }
-
-        col.appendChild(bar);
-
-        if (hr % 3 === 0) {
-          const lbl = document.createElement('div');
-          lbl.className = 'bar-hour-label';
-          lbl.textContent = String(hr).padStart(2, '0');
-          col.appendChild(lbl);
-        }
-
-        chartArea.appendChild(col);
-      });
-    }
-
-    async function refreshAll() {
-      const dot = document.getElementById('statusDot');
-      const txt = document.getElementById('updateText');
-      const box = document.getElementById('updateBox');
-
-      const results = await Promise.allSettled([loadWeather(), loadElectricityPrices()]);
-      const failed = results.filter(r => r.status === 'rejected');
-
-      if (failed.length === 0) {
-        const nowStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-        dot.classList.remove('error');
-        box.classList.remove('has-error');
-        txt.textContent = `Обновлено ${nowStr}`;
-      } else {
-        dot.classList.add('error');
-        box.classList.add('has-error');
-        const reason = failed[0].reason?.message || 'ошибка запроса';
-        txt.textContent = `Частичный сбой: ${reason}`;
-      }
-    }
-
-    updateClock();
-    setInterval(updateClock, 1000);
-    refreshAll();
-    setInterval(refreshAll, 15 * 60 * 1000);
-  </script>
-</body>
-</html>
