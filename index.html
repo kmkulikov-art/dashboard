@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Домашний дашборд — Pyhäntä</title>
+  <style>
+    :root {
+      --bg-main: #0b1324;
+      --bg-card: #131f38;
+      --bg-sub: #192948;
+      --border: #253963;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --cheap: #22c55e;
+      --normal: #eab308;
+      --peak: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 22px;
+      gap: 16px;
+    }
+
+    /* Верхняя панель */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 22px;
+      flex-shrink: 0;
+    }
+
+    .location-date {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+    }
+
+    .location-badge {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      padding: 5px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--accent-blue);
+      letter-spacing: 0.5px;
+    }
+
+    .current-date {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .clock-status {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .update-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      color: var(--cheap);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cheap);
+      box-shadow: 0 0 8px var(--cheap);
+    }
+
+    .status-dot.error {
+      background: var(--peak);
+      box-shadow: 0 0 8px var(--peak);
+    }
+
+    .clock {
+      font-size: 2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+    }
+
+    /* Основная сетка */
+    main {
+      display: grid;
+      grid-template-columns: 37% 1fr;
+      gap: 18px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .source-tag {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--bg-sub);
+      color: var(--accent-blue);
+      border: 1px solid var(--border);
+    }
+
+    /* Левая колонка: Погода */
+    .weather-now-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .weather-main-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .weather-icon-big {
+      font-size: 3.6rem;
+      line-height: 1;
+    }
+
+    .temp-big {
+      font-size: 3.4rem;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weather-desc {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .weather-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .metric-box {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .metric-val {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .sub-section-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin: 12px 0 8px;
+    }
+
+    .hourly-weather {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .hour-w-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hour-w-time {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .hour-w-icon {
+      font-size: 1.5rem;
+    }
+
+    .hour-w-temp {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .hour-w-pop {
+      font-size: 0.82rem;
+      color: var(--accent-blue);
+    }
+
+    .daily-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .day-row {
+      display: grid;
+      grid-template-columns: 1.3fr 0.6fr 0.8fr 1fr;
+      align-items: center;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 0.98rem;
+    }
+
+    .day-name {
+      font-weight: 600;
+    }
+
+    .day-icon {
+      text-align: center;
+      font-size: 1.25rem;
+    }
+
+    .day-pop {
+      color: var(--accent-blue);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    .day-temps {
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .day-temps span {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Правая колонка: Электричество */
+    .price-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .price-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .price-card.highlight-cheap {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+
+    .price-card.highlight-normal {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: rgba(234, 179, 8, 0.55);
+    }
+
+    .price-card.highlight-peak {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+
+    .p-card-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .p-card-value {
+      font-size: 2.35rem;
+      font-weight: 800;
+      margin: 6px 0 4px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .p-card-value.small-val {
+      font-size: 1.75rem;
+    }
+
+    .p-card-sub {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* График */
+    .chart-wrapper {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      margin-top: 14px;
+      min-height: 0;
+    }
+
+    .chart-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-box {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+    }
+
+    .chart-area {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 24px 6px 24px 34px;
+      border-bottom: 1px solid var(--border);
+      min-height: 0;
+    }
+
+    .y-axis {
+      position: absolute;
+      left: 0;
+      top: 20px;
+      bottom: 24px;
+      width: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: right;
+      padding-right: 6px;
+    }
+
+    .grid-line {
+      position: absolute;
+      left: 34px;
+      right: 0;
+      border-top: 1px dashed rgba(148, 163, 184, 0.16);
+      pointer-events: none;
+    }
+
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      position: relative;
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      min-height: 4px;
+      transition: height 0.3s ease;
+      position: relative;
+    }
+
+    .bar.cheap { background: var(--cheap); }
+    .bar.normal { background: var(--normal); }
+    .bar.peak { background: var(--peak); }
+    .bar.past { opacity: 0.38; }
+
+    .bar.current {
+      outline: 2px solid #ffffff;
+      outline-offset: 1px;
+      opacity: 1 !important;
+    }
+
+    .bar-val-tag {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 1px 4px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .bar-hour-label {
+      position: absolute;
+      bottom: -21px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tomorrow-divider {
+      position: absolute;
+      top: 4px;
+      bottom: 0;
+      left: -2px;
+      border-left: 2px dashed var(--accent-blue);
+      z-index: 5;
+    }
+
+    .tomorrow-badge {
+      position: absolute;
+      top: 0;
+      left: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent-blue);
+      background: rgba(11, 19, 36, 0.9);
+      padding: 1px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="location-date">
+      <div class="location-badge">PYHÄNTÄ</div>
+      <div class="current-date" id="dateDisplay">Загрузка даты...</div>
+    </div>
+    <div class="clock-status">
+      <div class="update-info">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="updateText">Обновление...</span>
+      </div>
+      <div class="clock" id="clockDisplay">--:--</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ЛЕВАЯ ПАНЕЛЬ: ПОГОДА FMI -->
+    <section class="panel">
+      <div>
+        <div class="panel-header">
+          <span class="panel-title">Прогноз погоды</span>
+          <span class="source-tag">FMI</span>
+        </div>
+
+        <div class="weather-now-card">
+          <div class="weather-main-left">
+            <div class="weather-icon-big" id="wNowIcon">☁️</div>
+            <div>
+              <div class="temp-big" id="wNowTemp">--°</div>
+              <div class="weather-desc" id="wNowDesc">Загрузка данных FMI...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="weather-metrics">
+          <div class="metric-box">
+            <div class="metric-label">Ощущается как</div>
+            <div class="metric-val" id="wFeelsLike">--°</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Ветер</div>
+            <div class="metric-val" id="wWind">-- м/с</div>
+          </div>
+        </div>
+
+        <div class="sub-section-title">Ближайшие 12 часов</div>
+        <div class="hourly-weather" id="wHourlyGrid"></div>
+      </div>
+
+      <div>
+        <div class="sub-section-title">Прогноз на 5 дней</div>
+        <div class="daily-list" id="wDailyList"></div>
+      </div>
+    </section>
+
+    <!-- ПРАВАЯ ПАНЕЛЬ: PÖRSSISÄHKÖ -->
+    <section class="panel">
+      <div>
+        <div class="panel-header">
+          <span class="panel-title">Биржевое электричество (с НДС 25.5%)</span>
+          <span class="source-tag">PÖRSSISÄHKÖ</span>
+        </div>
+
+        <div class="price-cards">
+          <div class="price-card" id="cardNow">
+            <div class="p-card-label">Цена сейчас</div>
+            <div class="p-card-value" id="priceNow">--</div>
+            <div class="p-card-sub">ц/кВт·ч</div>
+          </div>
+
+          <div class="price-card">
+            <div class="p-card-label">Средняя / Диапазон</div>
+            <div class="p-card-value" id="priceAvg">--</div>
+            <div class="p-card-sub" id="priceRange">Мин -- · Макс --</div>
+          </div>
+
+          <div class="price-card">
+            <div class="p-card-label">Лучшее окно (3 ч)</div>
+            <div class="p-card-value small-val" id="bestWindow">--:--</div>
+            <div class="p-card-sub" id="bestWindowAvg">Средн. -- ц/кВт·ч</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-wrapper">
+        <div class="chart-top-bar">
+          <span class="panel-title" style="font-size: 0.85rem;">Почасовые цены (сегодня и завтра)</span>
+          <div class="legend">
+            <div class="legend-item"><span class="legend-box" style="background: var(--cheap);"></span>Дёшево (<6ц)</div>
+            <div class="legend-item"><span class="legend-box" style="background: var(--normal);"></span>Норма (6–15ц)</div>
+            <div class="legend-item"><span class="legend-box" style="background: var(--peak);"></span>Пик (>15ц)</div>
+          </div>
+        </div>
+
+        <div class="chart-area" id="chartArea">
+          <div class="y-axis" id="yAxis"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Настройки локации (Pyhäntä) и НДС Финляндии
+    const LAT = 64.1011;
+    const LON = 26.3292;
+    const VAT_MULTIPLIER = 1.255; // НДС Финляндии 25.5%
+
+    // Пороги цветов (центы/кВт·ч с НДС)
+    const CHEAP_LIMIT = 6.0;
+    const PEAK_LIMIT = 15.0;
+
+    // Часы и дата
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('clockDisplay').textContent = timeStr;
+
+      const dateOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+      let dateStr = now.toLocaleDateString('ru-RU', dateOptions);
+      dateStr = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+      document.getElementById('dateDisplay').textContent = dateStr;
+    }
+
+    // Расшифровка кодов погоды FMI SmartSymbol
+    function decodeFmiSymbol(code) {
+      const c = Math.round(code);
+      if (c === 1) return { icon: '☀️', text: 'Ясно' };
+      if (c === 2) return { icon: '🌤️', text: 'Малооблачно' };
+      if (c === 4) return { icon: '⛅', text: 'Переменная облачность' };
+      if (c === 6 || c === 7) return { icon: '☁️', text: 'Пасмурно' };
+      if (c === 9) return { icon: '🌫️', text: 'Туман' };
+      if ([11, 21, 31, 32, 33].includes(c)) return { icon: '🌦️', text: 'Небольшой дождь' };
+      if ([14, 17].includes(c)) return { icon: '🌧️', text: 'Ледяной дождь' };
+      if ([24, 27, 34, 35, 36, 37, 38, 39].includes(c)) return { icon: '🌧️', text: 'Дождь' };
+      if ([41, 42, 43, 44, 45, 46, 47, 48, 49].includes(c)) return { icon: '🌨️', text: 'Мокрый снег' };
+      if ([51, 52, 53, 54, 55, 56, 57, 58, 59].includes(c)) return { icon: '❄️', text: 'Снегопад' };
+      if ([61, 64, 67, 71, 74, 77].includes(c)) return { icon: '⛈️', text: 'Гроза' };
+      return { icon: '☁️', text: 'Облачно' };
+    }
+
+    // Расчёт ощущаемой температуры
+    function calcFeelsLike(temp, wind) {
+      if (temp <= 10 && wind > 1.3) {
+        return 13.12 + 0.6215 * temp - 11.37 * Math.pow(wind * 3.6, 0.16) + 0.3965 * temp * Math.pow(wind * 3.6, 0.16);
+      }
+      return temp;
+    }
+
+    // Загрузка погоды напрямую из открытого WFS API FMI
+    async function loadFmiWeather() {
+      const url = `https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::forecast::edited::weather::scandinavia::point::simple&latlon=${LAT},${LON}×tep=60¶meters=Temperature,WindSpeedMS,Precipitation1h,SmartSymbol`;
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('Ошибка FMI');
+      const xmlText = await resp.text();
+      const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
+      const elements = xml.getElementsByTagNameNS('*', 'BsWfsElement');
+
+      const timeline = {};
+      for (let el of elements) {
+        const time = el.getElementsByTagNameNS('*', 'Time')[0]?.textContent;
+        const param = el.getElementsByTagNameNS('*', 'ParameterName')[0]?.textContent;
+        const val = parseFloat(el.getElementsByTagNameNS('*', 'ParameterValue')[0]?.textContent);
+        if (!time || !param || isNaN(val)) continue;
+        if (!timeline[time]) timeline[time] = { time: new Date(time) };
+        timeline[time][param] = val;
+      }
+
+      const points = Object.values(timeline).sort((a, b) => a.time - b.time);
+      const now = new Date();
+      const currentIdx = points.findIndex(p => p.time >= new Date(now.getTime() - 3600000));
+      const cur = points[Math.max(0, currentIdx)] || points[0];
+
+      if (cur) {
+        const temp = cur.Temperature ?? 0;
+        const wind = cur.WindSpeedMS ?? 0;
+        const sym = decodeFmiSymbol(cur.SmartSymbol ?? 7);
+        const feels = calcFeelsLike(temp, wind);
+
+        document.getElementById('wNowIcon').textContent = sym.icon;
+        document.getElementById('wNowTemp').textContent = `${temp.toFixed(1)}°`;
+        document.getElementById('wNowDesc').textContent = sym.text;
+        document.getElementById('wFeelsLike').textContent = `${feels.toFixed(1)}°`;
+        document.getElementById('wWind').textContent = `${wind.toFixed(1)} м/с`;
+      }
+
+      // Ближайшие 12 часов (шаг 3 часа)
+      const hourlyGrid = document.getElementById('wHourlyGrid');
+      hourlyGrid.innerHTML = '';
+      for (let i = 1; i <= 4; i++) {
+        const pt = points[Math.max(0, currentIdx) + i * 3];
+        if (!pt) continue;
+        const hStr = pt.time.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        const sym = decodeFmiSymbol(pt.SmartSymbol ?? 7);
+        const precip = (pt.Precipitation1h ?? 0).toFixed(1);
+        hourlyGrid.innerHTML += `
+          <div class="hour-w-card">
+            <div class="hour-w-time">${hStr}</div>
+            <div class="hour-w-icon">${sym.icon}</div>
+            <div class="hour-w-temp">${Math.round(pt.Temperature ?? 0)}°</div>
+            <div class="hour-w-pop">${precip} мм</div>
+          </div>
+        `;
+      }
+
+      // Группировка по дням (следующие 5 дней)
+      const daysMap = {};
+      const todayKey = now.toDateString();
+      for (let pt of points) {
+        const dKey = pt.time.toDateString();
+        if (dKey === todayKey) continue;
+        if (!daysMap[dKey]) {
+          daysMap[dKey] = { date: pt.time, temps: [], precip: 0, symbols: [] };
+        }
+        if (pt.Temperature !== undefined) daysMap[dKey].temps.push(pt.Temperature);
+        if (pt.Precipitation1h !== undefined) daysMap[dKey].precip += pt.Precipitation1h;
+        if (pt.SmartSymbol !== undefined && pt.time.getHours() >= 11 && pt.time.getHours() <= 15) {
+          daysMap[dKey].symbols.push(pt.SmartSymbol);
+        }
+      }
+
+      const dailyList = document.getElementById('wDailyList');
+      dailyList.innerHTML = '';
+      Object.values(daysMap).slice(0, 5).forEach(d => {
+        const maxT = Math.round(Math.max(...d.temps));
+        const minT = Math.round(Math.min(...d.temps));
+        const midSym = d.symbols[0] ?? 7;
+        const sym = decodeFmiSymbol(midSym);
+        let dayLabel = d.date.toLocaleDateString('ru-RU', { weekday: 'short', day: '2-digit', month: '2-digit' });
+        dayLabel = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
+        const precipTxt = d.precip > 0.2 ? `${d.precip.toFixed(1)} мм` : '0 мм';
+
+        dailyList.innerHTML += `
+          <div class="day-row">
+            <div class="day-name">${dayLabel}</div>
+            <div class="day-icon">${sym.icon}</div>
+            <div class="day-pop">${precipTxt}</div>
+            <div class="day-temps">${maxT}° <span>/ ${minT}°</span></div>
+          </div>
+        `;
+      });
+    }
+
+    // Загрузка цен на электричество (Elering API для зоны FI — открытый CORS)
+    async function loadElectricityPrices() {
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      const endTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2, 0, 0, 0);
+
+      const url = `https://dashboard.elering.ee/api/nps/price?start=${startToday.toISOString()}&end=${endTomorrow.toISOString()}`;
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('Ошибка API цен');
+      const json = await resp.json();
+      const rawFi = json.data?.fi || [];
+
+      // Конвертация EUR/MWh -> ц/кВт·ч с НДС 25.5% и группировка по часам
+      const hourlyMap = new Map();
+      rawFi.forEach(item => {
+        const dt = new Date(item.timestamp * 1000);
+        const hourKey = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), dt.getHours()).getTime();
+        const centsWithVat = (item.price / 10) * VAT_MULTIPLIER;
+        if (!hourlyMap.has(hourKey)) hourlyMap.set(hourKey, []);
+        hourlyMap.get(hourKey).push(centsWithVat);
+      });
+
+      const hours = Array.from(hourlyMap.entries())
+        .map(([ts, vals]) => ({
+          date: new Date(ts),
+          price: vals.reduce((a, b) => a + b, 0) / vals.length
+        }))
+        .sort((a, b) => a.date - b.date);
+
+      const currentHourTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()).getTime();
+      const todayEndTs = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0).getTime();
+
+      const todayHours = hours.filter(h => h.date.getTime() < todayEndTs);
+      const currentEntry = hours.find(h => h.date.getTime() === currentHourTs) || todayHours[0];
+
+      // Карточка: Цена сейчас
+      if (currentEntry) {
+        const p = currentEntry.price;
+        document.getElementById('priceNow').textContent = p.toFixed(2);
+        const card = document.getElementById('cardNow');
+        card.className = 'price-card ' + (p < CHEAP_LIMIT ? 'highlight-cheap' : p > PEAK_LIMIT ? 'highlight-peak' : 'highlight-normal');
+      }
+
+      // Карточка: Средняя и диапазон за сегодня
+      if (todayHours.length) {
+        const prices = todayHours.map(h => h.price);
+        const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+        const min = Math.min(...prices);
+        const max = Math.max(...prices);
+        document.getElementById('priceAvg').textContent = avg.toFixed(2);
+        document.getElementById('priceRange').textContent = `Мин ${min.toFixed(1)} · Макс ${max.toFixed(1)}`;
+      }
+
+      // Карточка: Лучшее 3-часовое окно (впереди от текущего часа)
+      const upcoming = hours.filter(h => h.date.getTime() >= currentHourTs);
+      if (upcoming.length >= 3) {
+        let bestIdx = 0;
+        let bestAvg = Infinity;
+        for (let i = 0; i <= upcoming.length - 3; i++) {
+          const avg3 = (upcoming[i].price + upcoming[i + 1].price + upcoming[i + 2].price) / 3;
+          if (avg3 < bestAvg) {
+            bestAvg = avg3;
+            bestIdx = i;
+          }
+        }
+        const startH = upcoming[bestIdx].date;
+        const endH = new Date(startH.getTime() + 3 * 3600000);
+        const fmt = d => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('bestWindow').textContent = `${fmt(startH)}–${fmt(endH)}`;
+        document.getElementById('bestWindowAvg').textContent = `Средн. ${bestAvg.toFixed(2)} ц/кВт·ч`;
+      }
+
+      renderChart(hours, currentHourTs, todayEndTs);
+    }
+
+    // Отрисовка столбчатого графика
+    function renderChart(hours, currentHourTs, todayEndTs) {
+      const chartArea = document.getElementById('chartArea');
+      const yAxis = document.getElementById('yAxis');
+      chartArea.innerHTML = '';
+      chartArea.appendChild(yAxis);
+
+      if (!hours.length) return;
+
+      const maxVal = Math.max(12, Math.ceil(Math.max(...hours.map(h => h.price)) / 3) * 3);
+      yAxis.innerHTML = '';
+      for (let i = 4; i >= 0; i--) {
+        const val = Math.round((maxVal / 4) * i);
+        yAxis.innerHTML += `<div>${val}</div>`;
+        if (i > 0) {
+          const line = document.createElement('div');
+          line.className = 'grid-line';
+          line.style.bottom = `${24 + ((chartArea.clientHeight - 48) * (i / 4))}px`;
+          chartArea.appendChild(line);
+        }
+      }
+
+      hours.forEach((h, idx) => {
+        const ts = h.date.getTime();
+        const hr = h.date.getHours();
+        const isCurrent = ts === currentHourTs;
+        const isPast = ts < currentHourTs;
+        const isTomorrowStart = ts === todayEndTs;
+
+        const col = document.createElement('div');
+        col.className = 'bar-col';
+
+        if (isTomorrowStart) {
+          col.innerHTML += `
+            <div class="tomorrow-divider"></div>
+            <div class="tomorrow-badge">ЗАВТРА</div>
+          `;
+        }
+
+        const heightPct = Math.max(3, Math.min(100, (Math.max(0, h.price) / maxVal) * 100));
+        const colorCls = h.price < CHEAP_LIMIT ? 'cheap' : h.price > PEAK_LIMIT ? 'peak' : 'normal';
+
+        const bar = document.createElement('div');
+        bar.className = `bar ${colorCls} ${isPast ? 'past' : ''} ${isCurrent ? 'current' : ''}`;
+        bar.style.height = `${heightPct}%`;
+
+        if (isCurrent) {
+          bar.innerHTML = `<div class="bar-val-tag">${h.price.toFixed(1)}</div>`;
+        }
+
+        col.appendChild(bar);
+
+        if (hr % 3 === 0) {
+          const lbl = document.createElement('div');
+          lbl.className = 'bar-hour-label';
+          lbl.textContent = String(hr).padStart(2, '0');
+          col.appendChild(lbl);
+        }
+
+        chartArea.appendChild(col);
+      });
+    }
+
+    async function refreshAll() {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('updateText');
+      try {
+        await Promise.all([loadFmiWeather(), loadElectricityPrices()]);
+        const nowStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        dot.classList.remove('error');
+        txt.textContent = `Обновлено ${nowStr}`;
+      } catch (e) {
+        console.error(e);
+        dot.classList.add('error');
+        txt.textContent = 'Ошибка сети (повтор через 5 мин)';
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    refreshAll();
+    setInterval(refreshAll, 15 * 60 * 1000); // Автообновление каждые 15 минут
+  </script>
+</body>
+</html>
