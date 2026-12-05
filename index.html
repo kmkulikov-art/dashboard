@@ -1188,3 +1188,42 @@
         const bar = document.createElement('div');
         bar.className = `bar ${colorCls} ${isPast ? 'past' : ''} ${isCurrent ? 'current' : ''}`;
         bar.style.height = `${heightPct}%`;
+
+        if (isCurrent) {
+          bar.innerHTML = `<div class="bar-val-tag">${h.price.toFixed(1)}</div>`;
+        }
+
+        col.appendChild(bar);
+
+        if (hr % 3 === 0) {
+          const lbl = document.createElement('div');
+          lbl.className = 'bar-hour-label';
+          lbl.textContent = String(hr).padStart(2, '0');
+          col.appendChild(lbl);
+        }
+
+        chartArea.appendChild(col);
+      });
+    }
+
+    async function refreshAll() {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('updateText');
+      const box = document.getElementById('updateBox');
+
+      await Promise.allSettled([loadWeather(), loadElectricityPrices()]);
+      const auroraResult = await Promise.allSettled([loadAurora()]);
+
+      const nowStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      dot.classList.remove('error');
+      box.classList.remove('has-error');
+      txt.textContent = auroraResult[0].status === 'rejected' ? `Обновлено ${nowStr} (NOAA офлайн)` : `Обновлено ${nowStr}`;
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    refreshAll();
+    setInterval(refreshAll, 15 * 60 * 1000);
+  </script>
+</body>
+</html>
