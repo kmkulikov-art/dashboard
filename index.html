@@ -773,7 +773,7 @@
       try {
         var xhr = new XMLHttpRequest();
         xhr.open('GET', url, true);
-        xhr.timeout = timeoutMs || 8000;
+        xhr.timeout = timeoutMs || 7000;
         xhr.onload = function() {
           if (xhr.status >= 200 && xhr.status < 300) {
             onDone(null, xhr.responseText);
@@ -787,6 +787,17 @@
       } catch (e) {
         onDone(e);
       }
+    }
+
+    function httpGetWithProxyFallback(directUrl, timeoutMs, onDone) {
+      httpGet(directUrl, timeoutMs, function(err, raw) {
+        if (!err && raw) return onDone(null, raw);
+        var proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(directUrl);
+        httpGet(proxyUrl, timeoutMs + 2000, function(err2, raw2) {
+          if (!err2 && raw2) return onDone(null, raw2);
+          onDone(err2 || err || new Error('Failed'));
+        });
+      });
     }
 
     function updateClock() {
@@ -828,6 +839,80 @@
       var d = parts[0].split('-');
       var t = (parts[1] || '00:00').split(':');
       return new Date(parseInt(d[0], 10), parseInt(d[1], 10) - 1, parseInt(d[2], 10), parseInt(t[0], 10), parseInt(t[1] || '0', 10), 0);
+    }
+
+    function renderAuroraView(kpNow, kpNightMax, bzNow) {
+      var nightCloud = null;
+      if (latestCloudHourly && latestCloudHourly.length) {
+        var now = new Date();
+        var cList = [];
+        for (var i = 0; i < latestCloudHourly.length; i++) {
+          var item = latestCloudHourly[i];
+          var diffH = (item.time.getTime() - now.getTime()) / 3600000;
+          var hr = item.time.getHours();
+          if (diffH >= -1 && diffH <= 16 && (hr >= 20 || hr <= 3) && typeof item.cloud === 'number') {
+            cList.push(item.cloud);
+          }
+        }
+        if (cList.length) {
+          var sumC = 0;
+          for (var j = 0; j < cList.length; j++) sumC += cList[j];
+          nightCloud = Math.round(sumC / cList.length);
+        }
+      }
+
+      if (kpNow === null && bzNow === null) {
+        document.getElementById('auroraVerdict').textContent = 'Нет связи с NOAA SWPC';
+        document.getElementById('auroraSub').textContent = 'Геомагнитные данные временно недоступны';
+        return;
+      }
+
+      var effKp = Math.max(kpNow !== null ? kpNow : 0, (kpNightMax !== null ? kpNightMax : 0) * 0.85);
+      var geoScore = Math.min(100, Math.max(5, effKp * 18 + (bzNow !== null && bzNow < 0 ? Math.min(25, Math.abs(bzNow) * 3.5) : 0)));
+      var clearFactor = nightCloud !== null ? Math.max(0.15, 1 - (nightCloud / 100) * 0.82) : 0.7;
+      var chancePct = Math.min(99, Math.max(3, Math.round(geoScore * clearFactor)));
+
+      document.getElementById('auroraKpNow').textContent = kpNow !== null ? kpNow.toFixed(1) : '--';
+      document.getElementById('auroraKpNight').textContent = kpNightMax !== null ? kpNightMax.toFixed(1) : '--';
+
+      var bzEl = document.getElementById('auroraBz');
+      if (bzNow !== null) {
+        bzEl.textContent = (bzNow > 0 ? '+' : '') + bzNow.toFixed(1);
+        bzEl.style.color = bzNow <= -5 ? 'var(--aurora-green)' : (bzNow < 0 ? 'var(--accent-blue)' : 'var(--text-muted)');
+      } else {
+        bzEl.textContent = '--';
+      }
+
+      var chEl = document.getElementById('auroraChance');
+      chEl.textContent = chancePct + '%';
+      chEl.style.color = chancePct >= 55 ? 'var(--aurora-green)' : (chancePct >= 25 ? 'var(--normal)' : 'var(--text-muted)');
+
+      var verdictEl = document.getElementById('auroraVerdict');
+      if (chancePct >= 60) {
+        verdictEl.textContent = 'Высокий шанс увидеть сияние — можно смотреть небо!';
+      } else if (chancePct >= 30) {
+        verdictEl.textContent = 'Умеренный шанс сияния в тёмные часы';
+      } else if (nightCloud !== null && nightCloud >= 80) {
+        verdictEl.textContent = 'Небо затянуто облаками — вероятность увидеть слабая';
+      } else {
+        verdictEl.textContent = 'Спокойная обстановка — шанс на улице невысокий';
+      }
+
+      var bzText;
+      if (bzNow === null || isNaN(bzNow)) {
+        bzText = 'Bz нет данных';
+      } else if (bzNow <= -5) {
+        bzText = 'Bz в минусе — сияние разгорается даже при невысоком Kp';
+      } else if (bzNow <= -2) {
+        bzText = 'Bz слабо отрицательный — возможны умеренные вспышки';
+      } else if (bzNow < 2) {
+        bzText = 'Bz около нуля — вероятность разгорания ниже обычного';
+      } else {
+        bzText = 'Bz в плюсе — вероятность разгорания низкая, на мороз зря не выходить';
+      }
+
+      var cloudTxt = nightCloud !== null ? ('Облачность ночью ~' + nightCloud + '%') : 'Облачность уточняется';
+      document.getElementById('auroraSub').textContent = bzText + ' · ' + cloudTxt;
     }
 
     function loadWeather(cb) {
@@ -925,84 +1010,21 @@
       });
     }
 
-    function describeBz(bz) {
-      if (bz === null || isNaN(bz)) return 'Bz нет данных — вероятность разгорания не оценена';
-      if (bz <= -5) return 'Bz в минусе — сияние разгорается даже при невысоком Kp';
-      if (bz <= -2) return 'Bz слабо отрицательный — возможны умеренные вспышки';
-      if (bz < 2) return 'Bz около нуля — вероятность разгорания ниже обычного';
-      return 'Bz в плюсе — вероятность разгорания низкая, на мороз зря не выходить';
-    }
-
-    function loadAurora(cb) {
+    function loadAurora() {
       var kpNow = null;
       var kpNightMax = null;
       var bzNow = null;
       var doneCount = 0;
 
-      function finishOne() {
+      function stepDone() {
         doneCount++;
-        if (doneCount < 2) return;
-        if (kpNow === null && bzNow === null) {
-          if (cb) cb(new Error('NOAA'));
-          return;
+        if (doneCount === 2) {
+          renderAuroraView(kpNow, kpNightMax, bzNow);
         }
-        var nightCloud = null;
-        if (latestCloudHourly && latestCloudHourly.length) {
-          var now = new Date();
-          var cList = [];
-          for (var i = 0; i < latestCloudHourly.length; i++) {
-            var item = latestCloudHourly[i];
-            var diffH = (item.time.getTime() - now.getTime()) / 3600000;
-            var hr = item.time.getHours();
-            if (diffH >= -1 && diffH <= 16 && (hr >= 20 || hr <= 3) && typeof item.cloud === 'number') {
-              cList.push(item.cloud);
-            }
-          }
-          if (cList.length) {
-            var sumC = 0;
-            for (var j = 0; j < cList.length; j++) sumC += cList[j];
-            nightCloud = Math.round(sumC / cList.length);
-          }
-        }
-
-        var effKp = Math.max(kpNow !== null ? kpNow : 0, (kpNightMax !== null ? kpNightMax : 0) * 0.85);
-        var geoScore = Math.min(100, Math.max(5, effKp * 18 + (bzNow !== null && bzNow < 0 ? Math.min(25, Math.abs(bzNow) * 3.5) : 0)));
-        var clearFactor = nightCloud !== null ? Math.max(0.15, 1 - (nightCloud / 100) * 0.82) : 0.7;
-        var chancePct = Math.min(99, Math.max(3, Math.round(geoScore * clearFactor)));
-
-        document.getElementById('auroraKpNow').textContent = kpNow !== null ? kpNow.toFixed(1) : '--';
-        document.getElementById('auroraKpNight').textContent = kpNightMax !== null ? kpNightMax.toFixed(1) : '--';
-
-        var bzEl = document.getElementById('auroraBz');
-        if (bzNow !== null) {
-          bzEl.textContent = (bzNow > 0 ? '+' : '') + bzNow.toFixed(1);
-          bzEl.style.color = bzNow <= -5 ? 'var(--aurora-green)' : (bzNow < 0 ? 'var(--accent-blue)' : 'var(--text-muted)');
-        } else {
-          bzEl.textContent = '--';
-        }
-
-        var chEl = document.getElementById('auroraChance');
-        chEl.textContent = chancePct + '%';
-        chEl.style.color = chancePct >= 55 ? 'var(--aurora-green)' : (chancePct >= 25 ? 'var(--normal)' : 'var(--text-muted)');
-
-        var verdictEl = document.getElementById('auroraVerdict');
-        if (chancePct >= 60) {
-          verdictEl.textContent = 'Высокий шанс увидеть сияние — можно смотреть небо!';
-        } else if (chancePct >= 30) {
-          verdictEl.textContent = 'Умеренный шанс сияния в тёмные часы';
-        } else if (nightCloud !== null && nightCloud >= 80) {
-          verdictEl.textContent = 'Небо затянуто облаками — вероятность увидеть слабая';
-        } else {
-          verdictEl.textContent = 'Спокойная обстановка — шанс на улице невысокий';
-        }
-
-        var cloudTxt = nightCloud !== null ? ('Облачность ночью ~' + nightCloud + '%') : 'Облачность уточняется';
-        document.getElementById('auroraSub').textContent = describeBz(bzNow) + ' · ' + cloudTxt;
-        if (cb) cb(null);
       }
 
-      httpGet('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json', 8000, function(err, raw) {
-        if (!err) {
+      httpGetWithProxyFallback('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json', 6000, function(err, raw) {
+        if (!err && raw) {
           try {
             var arr = JSON.parse(raw);
             var now = new Date();
@@ -1026,11 +1048,11 @@
             }
           } catch (e) {}
         }
-        finishOne();
+        stepDone();
       });
 
-      httpGet('https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json', 8000, function(err, raw) {
-        if (!err) {
+      httpGetWithProxyFallback('https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json', 6000, function(err, raw) {
+        if (!err && raw) {
           try {
             var arr = JSON.parse(raw);
             for (var i = arr.length - 1; i >= 1; i--) {
@@ -1042,7 +1064,7 @@
             }
           } catch (e) {}
         }
-        finishOne();
+        stepDone();
       });
     }
 
@@ -1216,8 +1238,9 @@
 
     function refreshAll() {
       updateClock();
+      loadAurora();
       loadWeather(function() {
-        loadAurora(function() {});
+        loadAurora();
       });
       loadElectricityPrices(function() {});
       var now = new Date();
