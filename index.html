@@ -748,9 +748,9 @@
           <div class="chart-top-bar">
             <span class="panel-title" style="font-size: 0.82rem;">Почасовые цены (сегодня и завтра)</span>
             <div class="legend">
-              <div class="legend-item"><span class="legend-box" style="background: var(--cheap);"></span>Дёшево (<6ц)</div>
+              <div class="legend-item"><span class="legend-box" style="background: var(--cheap);"></span>Дёшево (&lt;6ц)</div>
               <div class="legend-item"><span class="legend-box" style="background: var(--normal);"></span>Норма (6–15ц)</div>
-              <div class="legend-item"><span class="legend-box" style="background: var(--peak);"></span>Пик (>15ц)</div>
+              <div class="legend-item"><span class="legend-box" style="background: var(--peak);"></span>Пик (&gt;15ц)</div>
             </div>
           </div>
 
@@ -841,6 +841,13 @@
       return new Date(parseInt(d[0], 10), parseInt(d[1], 10) - 1, parseInt(d[2], 10), parseInt(t[0], 10), parseInt(t[1] || '0', 10), 0);
     }
 
+    // Время NOAA SWPC всегда в UTC; иногда без суффикса Z и с пробелом вместо T
+    function parseSwpcTime(s) {
+      s = String(s).replace(' ', 'T');
+      if (!/Z$|[+-]\d\d:?\d\d$/.test(s)) s += 'Z';
+      return new Date(s);
+    }
+
     function renderAuroraView(kpNow, kpNightMax, bzNow) {
       var nightCloud = null;
       if (latestCloudHourly && latestCloudHourly.length) {
@@ -886,6 +893,9 @@
       var chEl = document.getElementById('auroraChance');
       chEl.textContent = chancePct + '%';
       chEl.style.color = chancePct >= 55 ? 'var(--aurora-green)' : (chancePct >= 25 ? 'var(--normal)' : 'var(--text-muted)');
+
+      var banner = document.getElementById('auroraBanner');
+      banner.className = 'aurora-banner' + (chancePct >= 60 ? ' active-high' : '');
 
       var verdictEl = document.getElementById('auroraVerdict');
       if (chancePct >= 60) {
@@ -1023,18 +1033,32 @@
         }
       }
 
-      httpGetWithProxyFallback('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json', 6000, function(err, raw) {
+      // Kp: новый формат (массив объектов, с марта 2026) + старый (массив массивов с заголовком)
+      httpGetWithProxyFallback('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json', 7000, function(err, raw) {
         if (!err && raw) {
           try {
             var arr = JSON.parse(raw);
-            var now = new Date();
             var rows = [];
-            for (var i = 1; i < arr.length; i++) {
-              var dt = new Date(String(arr[i][0]).replace(' ', 'T') + 'Z');
-              var kp = parseFloat(arr[i][1]);
+            for (var i = 0; i < arr.length; i++) {
+              var it = arr[i];
+              var t = null;
+              var kp = null;
+              if (Array.isArray(it)) {
+                if (i === 0) continue;
+                t = it[0];
+                kp = it[1];
+              } else if (it && typeof it === 'object') {
+                t = it.time_tag;
+                kp = (it.kp !== undefined) ? it.kp : it.Kp;
+              }
+              if (t === null || kp === null) continue;
+              var dt = parseSwpcTime(t);
+              kp = parseFloat(kp);
               if (!isNaN(kp) && !isNaN(dt.getTime())) rows.push({ time: dt, kp: kp });
             }
+            rows.sort(function(a, b) { return a.time.getTime() - b.time.getTime(); });
             if (rows.length) {
+              var now = new Date();
               var lastPast = rows[0];
               var nightVals = [];
               for (var j = 0; j < rows.length; j++) {
@@ -1051,17 +1075,24 @@
         stepDone();
       });
 
-      httpGetWithProxyFallback('https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json', 6000, function(err, raw) {
+      // Bz: новый файл RTSW (старый solar-wind/mag-1-day.json удалён NOAA в 2026)
+      httpGetWithProxyFallback('https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json', 9000, function(err, raw) {
         if (!err && raw) {
           try {
             var arr = JSON.parse(raw);
-            for (var i = arr.length - 1; i >= 1; i--) {
-              var val = parseFloat(arr[i][3]);
-              if (!isNaN(val)) {
-                bzNow = val;
-                break;
-              }
+            var best = null;
+            var bestActive = null;
+            for (var i = 0; i < arr.length; i++) {
+              var it = arr[i];
+              if (!it || it.bz_gsm === null || it.bz_gsm === undefined) continue;
+              var bz = parseFloat(it.bz_gsm);
+              var t = parseSwpcTime(it.time_tag).getTime();
+              if (isNaN(bz) || isNaN(t)) continue;
+              if (!best || t > best.t) best = { t: t, bz: bz };
+              if (it.active === true && (!bestActive || t > bestActive.t)) bestActive = { t: t, bz: bz };
             }
+            var pick = bestActive || best;
+            if (pick) bzNow = pick.bz;
           } catch (e) {}
         }
         stepDone();
@@ -1238,7 +1269,7 @@
 
     function refreshAll() {
       updateClock();
-      loadAurora();
+      // Сияние грузим после погоды, чтобы учесть ночную облачность
       loadWeather(function() {
         loadAurora();
       });
