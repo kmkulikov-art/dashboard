@@ -369,20 +369,89 @@
       color: var(--accent-blue);
     }
 
-    .daily-list {
+    .weather-panel {
+      justify-content: flex-start;
+    }
+
+    .daily-block {
+      flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      min-height: 0;
+    }
+
+    .sun-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 9px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .sun-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .sun-icon {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .sun-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .sun-val {
+      font-size: 1rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sun-delta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .daily-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
     }
 
     .day-row {
+      flex: 1 1 0;
+      min-height: 34px;
+      max-height: 54px;
       display: grid;
       grid-template-columns: 1.3fr 0.6fr 0.8fr 1fr;
       align-items: center;
       background: var(--bg-sub);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 6px 11px;
+      border-radius: 10px;
+      padding: 6px 13px;
+      font-size: 1.05rem;
+    }
+
+    .day-row .day-icon {
+      font-size: 1.45rem;
+    }
+
+    .day-row .day-pop {
       font-size: 0.94rem;
     }
 
@@ -638,7 +707,7 @@
   </header>
 
   <main>
-    <section class="panel">
+    <section class="panel weather-panel">
       <div>
         <div class="panel-header">
           <span class="panel-title">Прогноз погоды</span>
@@ -668,9 +737,15 @@
 
         <div class="sub-section-title">Ближайшие 12 часов</div>
         <div class="hourly-weather" id="wHourlyGrid"></div>
+
+        <div class="sun-strip">
+          <div class="sun-item"><span class="sun-icon">🌅</span><span class="sun-val" id="sunRise">--:--</span></div>
+          <div class="sun-item"><span class="sun-icon">🌇</span><span class="sun-val" id="sunSet">--:--</span></div>
+          <div class="sun-item"><span class="sun-label">День</span><span class="sun-val" id="sunLen">--</span><span class="sun-delta" id="sunDelta"></span></div>
+        </div>
       </div>
 
-      <div>
+      <div class="daily-block">
         <div class="sub-section-title">Прогноз на 5 дней</div>
         <div class="daily-list" id="wDailyList"></div>
       </div>
@@ -933,8 +1008,28 @@
       document.getElementById('auroraSub').textContent = bzText + ' · ' + cloudTxt;
     }
 
+    function renderSun(daily) {
+      if (!daily || !daily.sunrise || !daily.sunrise.length) return;
+      var rise = String(daily.sunrise[0]).split('T')[1] || '--:--';
+      var set = String(daily.sunset[0]).split('T')[1] || '--:--';
+      document.getElementById('sunRise').textContent = rise.slice(0, 5);
+      document.getElementById('sunSet').textContent = set.slice(0, 5);
+      var dur = daily.daylight_duration ? daily.daylight_duration[0] : null;
+      if (typeof dur === 'number') {
+        var h = Math.floor(dur / 3600);
+        var m = Math.round((dur % 3600) / 60);
+        if (m === 60) { h++; m = 0; }
+        document.getElementById('sunLen').textContent = h + 'ч ' + m + 'м';
+        var next = daily.daylight_duration[1];
+        if (typeof next === 'number') {
+          var dMin = Math.round((next - dur) / 60);
+          document.getElementById('sunDelta').textContent = (dMin >= 0 ? '+' : '−') + Math.abs(dMin) + ' мин';
+        }
+      }
+    }
+
     function loadWeather(cb) {
-      var omUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,cloud_cover&wind_speed_unit=ms&timezone=Europe%2FHelsinki&forecast_days=6';
+      var omUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,cloud_cover&daily=sunrise,sunset,daylight_duration&wind_speed_unit=ms&timezone=Europe%2FHelsinki&forecast_days=6';
       httpGet(omUrl, 9000, function(err, raw) {
         if (err) return cb && cb(err);
         try {
@@ -953,6 +1048,7 @@
             });
           }
           document.getElementById('weatherSourceTag').textContent = 'OPEN-METEO';
+          try { renderSun(data.daily); } catch (eSun) {}
           var now = new Date();
           var curIdx = 0;
           for (var j = 0; j < points.length; j++) {
