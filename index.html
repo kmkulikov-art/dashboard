@@ -211,31 +211,32 @@
     .aurora-metrics {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       flex-shrink: 0;
     }
 
     .aurora-pill {
       background: rgba(11, 19, 36, 0.65);
       border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 10px;
-      padding: 6px 10px;
+      border-radius: 12px;
+      padding: 9px 12px;
       text-align: center;
-      min-width: 68px;
+      min-width: 84px;
     }
 
     .aurora-pill-label {
-      font-size: 0.68rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.4px;
     }
 
     .aurora-pill-val {
-      font-size: 1.05rem;
+      font-size: 1.5rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      margin-top: 1px;
+      line-height: 1.15;
+      margin-top: 3px;
     }
 
     .panel-header {
@@ -385,7 +386,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-top: 9px;
+      margin-bottom: 11px;
       background: var(--bg-sub);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -709,6 +710,12 @@
   <main>
     <section class="panel weather-panel">
       <div>
+        <div class="sun-strip">
+          <div class="sun-item"><span class="sun-icon">🌅</span><span class="sun-val" id="sunRise">--:--</span></div>
+          <div class="sun-item"><span class="sun-icon">🌇</span><span class="sun-val" id="sunSet">--:--</span></div>
+          <div class="sun-item"><span class="sun-label">День</span><span class="sun-val" id="sunLen">--</span><span class="sun-delta" id="sunDelta"></span></div>
+        </div>
+
         <div class="panel-header">
           <span class="panel-title">Прогноз погоды</span>
           <span class="source-tag" id="weatherSourceTag">FMI</span>
@@ -738,11 +745,6 @@
         <div class="sub-section-title">Ближайшие 12 часов</div>
         <div class="hourly-weather" id="wHourlyGrid"></div>
 
-        <div class="sun-strip">
-          <div class="sun-item"><span class="sun-icon">🌅</span><span class="sun-val" id="sunRise">--:--</span></div>
-          <div class="sun-item"><span class="sun-icon">🌇</span><span class="sun-val" id="sunSet">--:--</span></div>
-          <div class="sun-item"><span class="sun-label">День</span><span class="sun-val" id="sunLen">--</span><span class="sun-delta" id="sunDelta"></span></div>
-        </div>
       </div>
 
       <div class="daily-block">
