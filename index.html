@@ -14,7 +14,6 @@
       --text-muted: #94a3b8;
       --accent-blue: #38bdf8;
       --aurora-green: #2dd4bf;
-      --aurora-purple: #a855f7;
       --cheap: #22c55e;
       --normal: #eab308;
       --peak: #ef4444;
@@ -88,21 +87,12 @@
       color: var(--cheap);
     }
 
-    .update-info.has-error {
-      color: #fca5a5;
-    }
-
     .status-dot {
       width: 9px;
       height: 9px;
       border-radius: 50%;
       background: var(--cheap);
       box-shadow: 0 0 8px var(--cheap);
-    }
-
-    .status-dot.error {
-      background: var(--peak);
-      box-shadow: 0 0 8px var(--peak);
     }
 
     .clock {
@@ -153,7 +143,6 @@
       justify-content: space-between;
       gap: 14px;
       flex-shrink: 0;
-      transition: border-color 0.3s ease, box-shadow 0.3s ease;
     }
 
     .aurora-banner.active-high {
@@ -617,6 +606,12 @@
       letter-spacing: 0.5px;
     }
   </style>
+  <script>
+    window.onerror = function(msg, src, line) {
+      var el = document.getElementById('updateText');
+      if (el) el.textContent = 'JS err L' + line + ': ' + msg;
+    };
+  </script>
 </head>
 <body>
 
@@ -628,7 +623,7 @@
     <div class="clock-status">
       <div class="update-info" id="updateBox">
         <span class="status-dot" id="statusDot"></span>
-        <span id="updateText">Обновление...</span>
+        <span id="updateText">Запуск...</span>
       </div>
       <div class="clock" id="clockDisplay">--:--</div>
     </div>
@@ -768,34 +763,45 @@
   </main>
 
   <script>
-    const LAT = 64.1011;
-    const LON = 26.3292;
-    const CHEAP_LIMIT = 6.0;
-    const PEAK_LIMIT = 15.0;
+    var LAT = 64.1011;
+    var LON = 26.3292;
+    var CHEAP_LIMIT = 6.0;
+    var PEAK_LIMIT = 15.0;
+    var latestCloudHourly = null;
 
-    let latestCloudHourly = null;
-
-    function updateClock() {
-      const now = new Date();
-      document.getElementById('clockDisplay').textContent = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-      let dateStr = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-      document.getElementById('dateDisplay').textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+    function httpGet(url, timeoutMs, onDone) {
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.timeout = timeoutMs || 8000;
+        xhr.onload = function() {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            onDone(null, xhr.responseText);
+          } else {
+            onDone(new Error('HTTP ' + xhr.status));
+          }
+        };
+        xhr.onerror = function() { onDone(new Error('Network error')); };
+        xhr.ontimeout = function() { onDone(new Error('Timeout')); };
+        xhr.send();
+      } catch (e) {
+        onDone(e);
+      }
     }
 
-    function decodeFmiSymbol(code) {
-      const c = Math.round(code);
-      if (c === 1) return { icon: '☀️', text: 'Ясно' };
-      if (c === 2) return { icon: '🌤️', text: 'Малооблачно' };
-      if (c === 4) return { icon: '⛅', text: 'Переменная облачность' };
-      if (c === 6 || c === 7) return { icon: '☁️', text: 'Пасмурно' };
-      if (c === 9) return { icon: '🌫️', text: 'Туман' };
-      if ([11, 21, 31, 32, 33].includes(c)) return { icon: '🌦️', text: 'Небольшой дождь' };
-      if ([14, 17].includes(c)) return { icon: '🌧️', text: 'Ледяной дождь' };
-      if ([24, 27, 34, 35, 36, 37, 38, 39].includes(c)) return { icon: '🌧️', text: 'Дождь' };
-      if ([41, 42, 43, 44, 45, 46, 47, 48, 49].includes(c)) return { icon: '🌨️', text: 'Мокрый снег' };
-      if ([51, 52, 53, 54, 55, 56, 57, 58, 59].includes(c)) return { icon: '❄️', text: 'Снегопад' };
-      if ([61, 64, 67, 71, 74, 77].includes(c)) return { icon: '⛈️', text: 'Гроза' };
-      return { icon: '☁️', text: 'Облачно' };
+    function updateClock() {
+      var now = new Date();
+      var hh = String(now.getHours());
+      if (hh.length < 2) hh = '0' + hh;
+      var mm = String(now.getMinutes());
+      if (mm.length < 2) mm = '0' + mm;
+      document.getElementById('clockDisplay').textContent = hh + ':' + mm;
+
+      var days = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+      var months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      var dName = days[now.getDay()];
+      dName = dName.charAt(0).toUpperCase() + dName.slice(1);
+      document.getElementById('dateDisplay').textContent = dName + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear() + ' г.';
     }
 
     function decodeWmoCode(code) {
@@ -803,12 +809,10 @@
       if (code === 1) return { icon: '🌤️', text: 'Малооблачно' };
       if (code === 2) return { icon: '⛅', text: 'Переменная облачность' };
       if (code === 3) return { icon: '☁️', text: 'Пасмурно' };
-      if ([45, 48].includes(code)) return { icon: '🌫️', text: 'Туман' };
-      if ([51, 53, 55, 61, 80].includes(code)) return { icon: '🌦️', text: 'Небольшой дождь' };
-      if ([63, 65, 81, 82].includes(code)) return { icon: '🌧️', text: 'Дождь' };
-      if ([56, 57, 66, 67].includes(code)) return { icon: '🌨️', text: 'Мокрый снег' };
-      if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: '❄️', text: 'Снегопад' };
-      if ([95, 96, 99].includes(code)) return { icon: '⛈️', text: 'Гроза' };
+      if (code === 45 || code === 48) return { icon: '🌫️', text: 'Туман' };
+      if (code === 51 || code === 53 || code === 55 || code === 61 || code === 80) return { icon: '🌦️', text: 'Небольшой дождь' };
+      if (code === 63 || code === 65 || code === 81 || code === 82) return { icon: '🌧️', text: 'Дождь' };
+      if (code === 71 || code === 73 || code === 75 || code === 77 || code === 85 || code === 86) return { icon: '❄️', text: 'Снегопад' };
       return { icon: '☁️', text: 'Облачно' };
     }
 
@@ -819,405 +823,407 @@
       return temp;
     }
 
-    async function loadWeather() {
-      try {
-        const fmiUrl = `https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::forecast::edited::weather::scandinavia::point::simple&latlon=${LAT},${LON}×tep=60¶meters=Temperature,WindSpeedMS,Precipitation1h,SmartSymbol`;
-        const resp = await fetch(fmiUrl);
-        if (!resp.ok) throw new Error('FMI HTTP ' + resp.status);
-        const xmlText = await resp.text();
-        const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
-        const elements = xml.getElementsByTagNameNS('*', 'BsWfsElement');
-        if (!elements.length) throw new Error('FMI empty');
-
-        const timeline = {};
-        for (let el of elements) {
-          const time = el.getElementsByTagNameNS('*', 'Time')[0]?.textContent;
-          const param = el.getElementsByTagNameNS('*', 'ParameterName')[0]?.textContent;
-          const val = parseFloat(el.getElementsByTagNameNS('*', 'ParameterValue')[0]?.textContent);
-          if (!time || !param || isNaN(val)) continue;
-          if (!timeline[time]) timeline[time] = { time: new Date(time) };
-          timeline[time][param] = val;
-        }
-
-        const points = Object.values(timeline).sort((a, b) => a.time - b.time);
-        renderWeatherPoints(points, 'FMI', true);
-      } catch (fmiErr) {
-        console.warn('FMI fallback to Open-Meteo:', fmiErr);
-        const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,cloud_cover&wind_speed_unit=ms&timezone=Europe%2FHelsinki&forecast_days=6`;
-        const resp = await fetch(omUrl);
-        if (!resp.ok) throw new Error('Weather API error');
-        const data = await resp.json();
-        latestCloudHourly = data.hourly.time.map((t, i) => ({
-          time: new Date(t),
-          cloud: data.hourly.cloud_cover[i]
-        }));
-        const points = data.hourly.time.map((t, i) => ({
-          time: new Date(t),
-          Temperature: data.hourly.temperature_2m[i],
-          WindSpeedMS: data.hourly.wind_speed_10m[i],
-          Precipitation1h: data.hourly.precipitation[i],
-          WmoCode: data.hourly.weather_code[i],
-          CloudCover: data.hourly.cloud_cover[i]
-        }));
-        renderWeatherPoints(points, 'OPEN-METEO', false);
-      }
+    function parseLocalDate(isoStr) {
+      var parts = String(isoStr).split('T');
+      var d = parts[0].split('-');
+      var t = (parts[1] || '00:00').split(':');
+      return new Date(parseInt(d[0], 10), parseInt(d[1], 10) - 1, parseInt(d[2], 10), parseInt(t[0], 10), parseInt(t[1] || '0', 10), 0);
     }
 
-    function renderWeatherPoints(points, sourceName, isFmi) {
-      document.getElementById('weatherSourceTag').textContent = sourceName;
-      const now = new Date();
-      const currentIdx = Math.max(0, points.findIndex(p => p.time >= new Date(now.getTime() - 3600000)));
-      const cur = points[currentIdx] || points[0];
+    function loadWeather(cb) {
+      var omUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,cloud_cover&wind_speed_unit=ms&timezone=Europe%2FHelsinki&forecast_days=6';
+      httpGet(omUrl, 9000, function(err, raw) {
+        if (err) return cb && cb(err);
+        try {
+          var data = JSON.parse(raw);
+          latestCloudHourly = [];
+          var points = [];
+          for (var i = 0; i < data.hourly.time.length; i++) {
+            var dt = parseLocalDate(data.hourly.time[i]);
+            latestCloudHourly.push({ time: dt, cloud: data.hourly.cloud_cover[i] });
+            points.push({
+              time: dt,
+              Temperature: data.hourly.temperature_2m[i],
+              WindSpeedMS: data.hourly.wind_speed_10m[i],
+              Precipitation1h: data.hourly.precipitation[i],
+              WmoCode: data.hourly.weather_code[i]
+            });
+          }
+          document.getElementById('weatherSourceTag').textContent = 'OPEN-METEO';
+          var now = new Date();
+          var curIdx = 0;
+          for (var j = 0; j < points.length; j++) {
+            if (points[j].time.getTime() >= now.getTime() - 3600000) {
+              curIdx = j;
+              break;
+            }
+          }
+          var cur = points[curIdx] || points[0];
+          if (cur) {
+            var sym = decodeWmoCode(cur.WmoCode);
+            var feels = calcFeelsLike(cur.Temperature, cur.WindSpeedMS);
+            document.getElementById('wNowIcon').textContent = sym.icon;
+            document.getElementById('wNowTemp').textContent = Number(cur.Temperature).toFixed(1) + '°';
+            document.getElementById('wNowDesc').textContent = sym.text;
+            document.getElementById('wFeelsLike').textContent = Number(feels).toFixed(1) + '°';
+            document.getElementById('wWind').textContent = Number(cur.WindSpeedMS).toFixed(1) + ' м/с';
+          }
 
-      const getSym = p => isFmi ? decodeFmiSymbol(p.SmartSymbol ?? 7) : decodeWmoCode(p.WmoCode ?? 3);
+          var hGrid = document.getElementById('wHourlyGrid');
+          hGrid.innerHTML = '';
+          for (var k = 1; k <= 4; k++) {
+            var pt = points[curIdx + k * 3];
+            if (!pt) continue;
+            var hStr = ('0' + pt.time.getHours()).slice(-2) + ':00';
+            var hSym = decodeWmoCode(pt.WmoCode);
+            hGrid.innerHTML +=
+              '<div class="hour-w-card">' +
+                '<div class="hour-w-time">' + hStr + '</div>' +
+                '<div class="hour-w-icon">' + hSym.icon + '</div>' +
+                '<div class="hour-w-temp">' + Math.round(pt.Temperature) + '°</div>' +
+                '<div class="hour-w-pop">' + Number(pt.Precipitation1h || 0).toFixed(1) + ' мм</div>' +
+              '</div>';
+          }
 
-      if (cur) {
-        const temp = cur.Temperature ?? 0;
-        const wind = cur.WindSpeedMS ?? 0;
-        const sym = getSym(cur);
-        const feels = calcFeelsLike(temp, wind);
+          var daysMap = {};
+          var todayKey = now.toDateString();
+          for (var m = 0; m < points.length; m++) {
+            var p2 = points[m];
+            var dk = p2.time.toDateString();
+            if (dk === todayKey) continue;
+            if (!daysMap[dk]) daysMap[dk] = { date: p2.time, temps: [], precip: 0, codes: [] };
+            daysMap[dk].temps.push(p2.Temperature);
+            daysMap[dk].precip += (p2.Precipitation1h || 0);
+            if (p2.time.getHours() >= 11 && p2.time.getHours() <= 15) daysMap[dk].codes.push(p2.WmoCode);
+          }
 
-        document.getElementById('wNowIcon').textContent = sym.icon;
-        document.getElementById('wNowTemp').textContent = `${temp.toFixed(1)}°`;
-        document.getElementById('wNowDesc').textContent = sym.text;
-        document.getElementById('wFeelsLike').textContent = `${feels.toFixed(1)}°`;
-        document.getElementById('wWind').textContent = `${wind.toFixed(1)} м/с`;
-      }
-
-      const hourlyGrid = document.getElementById('wHourlyGrid');
-      hourlyGrid.innerHTML = '';
-      for (let i = 1; i <= 4; i++) {
-        const pt = points[currentIdx + i * 3];
-        if (!pt) continue;
-        const hStr = pt.time.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-        const sym = getSym(pt);
-        const precip = (pt.Precipitation1h ?? 0).toFixed(1);
-        hourlyGrid.innerHTML += `
-          <div class="hour-w-card">
-            <div class="hour-w-time">${hStr}</div>
-            <div class="hour-w-icon">${sym.icon}</div>
-            <div class="hour-w-temp">${Math.round(pt.Temperature ?? 0)}°</div>
-            <div class="hour-w-pop">${precip} мм</div>
-          </div>
-        `;
-      }
-
-      const daysMap = {};
-      const todayKey = now.toDateString();
-      for (let pt of points) {
-        const dKey = pt.time.toDateString();
-        if (dKey === todayKey) continue;
-        if (!daysMap[dKey]) {
-          daysMap[dKey] = { date: pt.time, temps: [], precip: 0, symbols: [] };
+          var dList = document.getElementById('wDailyList');
+          dList.innerHTML = '';
+          var wShort = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+          var keys = Object.keys(daysMap).slice(0, 5);
+          for (var n = 0; n < keys.length; n++) {
+            var dObj = daysMap[keys[n]];
+            var maxT = Math.round(Math.max.apply(null, dObj.temps));
+            var minT = Math.round(Math.min.apply(null, dObj.temps));
+            var dSym = decodeWmoCode(dObj.codes.length ? dObj.codes[0] : 3);
+            var wd = wShort[dObj.date.getDay()];
+            wd = wd.charAt(0).toUpperCase() + wd.slice(1);
+            var dd = ('0' + dObj.date.getDate()).slice(-2) + '.' + ('0' + (dObj.date.getMonth() + 1)).slice(-2);
+            var prTxt = dObj.precip > 0.2 ? (dObj.precip.toFixed(1) + ' мм') : '0 мм';
+            dList.innerHTML +=
+              '<div class="day-row">' +
+                '<div class="day-name">' + wd + ', ' + dd + '</div>' +
+                '<div class="day-icon">' + dSym.icon + '</div>' +
+                '<div class="day-pop">' + prTxt + '</div>' +
+                '<div class="day-temps">' + maxT + '° <span>/ ' + minT + '°</span></div>' +
+              '</div>';
+          }
+          if (cb) cb(null);
+        } catch (e) {
+          if (cb) cb(e);
         }
-        if (pt.Temperature !== undefined) daysMap[dKey].temps.push(pt.Temperature);
-        if (pt.Precipitation1h !== undefined) daysMap[dKey].precip += pt.Precipitation1h;
-        if (pt.time.getHours() >= 11 && pt.time.getHours() <= 15) {
-          daysMap[dKey].symbols.push(isFmi ? (pt.SmartSymbol ?? 7) : (pt.WmoCode ?? 3));
-        }
-      }
-
-      const dailyList = document.getElementById('wDailyList');
-      dailyList.innerHTML = '';
-      Object.values(daysMap).slice(0, 5).forEach(d => {
-        const maxT = Math.round(Math.max(...d.temps));
-        const minT = Math.round(Math.min(...d.temps));
-        const sym = isFmi ? decodeFmiSymbol(d.symbols[0] ?? 7) : decodeWmoCode(d.symbols[0] ?? 3);
-        let dayLabel = d.date.toLocaleDateString('ru-RU', { weekday: 'short', day: '2-digit', month: '2-digit' });
-        dayLabel = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
-        const precipTxt = d.precip > 0.2 ? `${d.precip.toFixed(1)} мм` : '0 мм';
-
-        dailyList.innerHTML += `
-          <div class="day-row">
-            <div class="day-name">${dayLabel}</div>
-            <div class="day-icon">${sym.icon}</div>
-            <div class="day-pop">${precipTxt}</div>
-            <div class="day-temps">${maxT}° <span>/ ${minT}°</span></div>
-          </div>
-        `;
       });
     }
 
     function describeBz(bz) {
-      if (bz === null || isNaN(bz)) {
-        return { text: 'Bz нет данных — вероятность разгорания не оценена', isFavorable: false };
-      }
-      if (bz <= -5) {
-        return { text: 'Bz в минусе — сияние разгорается даже при невысоком Kp', isFavorable: true };
-      }
-      if (bz <= -2) {
-        return { text: 'Bz слабо отрицательный — возможны умеренные вспышки', isFavorable: true };
-      }
-      if (bz < 2) {
-        return { text: 'Bz около нуля — вероятность разгорания ниже обычного', isFavorable: false };
-      }
-      return { text: 'Bz в плюсе — вероятность разгорания низкая, на мороз зря не выходить', isFavorable: false };
+      if (bz === null || isNaN(bz)) return 'Bz нет данных — вероятность разгорания не оценена';
+      if (bz <= -5) return 'Bz в минусе — сияние разгорается даже при невысоком Kp';
+      if (bz <= -2) return 'Bz слабо отрицательный — возможны умеренные вспышки';
+      if (bz < 2) return 'Bz около нуля — вероятность разгорания ниже обычного';
+      return 'Bz в плюсе — вероятность разгорания низкая, на мороз зря не выходить';
     }
 
-    async function loadAurora() {
-      const [kpRes, magRes] = await Promise.allSettled([
-        fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.ok ? r.json() : Promise.reject('Kp HTTP')),
-        fetch('https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json').then(r => r.ok ? r.json() : Promise.reject('Mag HTTP'))
-      ]);
+    function loadAurora(cb) {
+      var kpNow = null;
+      var kpNightMax = null;
+      var bzNow = null;
+      var doneCount = 0;
 
-      let kpNow = null;
-      let kpNightMax = null;
-      if (kpRes.status === 'fulfilled' && Array.isArray(kpRes.value) && kpRes.value.length > 1) {
-        const now = new Date();
-        const rows = kpRes.value.slice(1).map(r => ({
-          time: new Date(r[0].replace(' ', 'T') + 'Z'),
-          kp: parseFloat(r[1])
-        })).filter(x => !isNaN(x.kp) && !isNaN(x.time.getTime()));
-
-        if (rows.length) {
-          const pastOrCur = rows.filter(x => x.time <= now);
-          kpNow = (pastOrCur.length ? pastOrCur[pastOrCur.length - 1] : rows[0]).kp;
-
-          const nightWindow = rows.filter(x => {
-            const diffH = (x.time - now) / 3600000;
-            const hr = x.time.getHours();
-            return diffH >= -1 && diffH <= 18 && (hr >= 18 || hr <= 4);
-          });
-          if (nightWindow.length) {
-            kpNightMax = Math.max(...nightWindow.map(x => x.kp));
-          } else {
-            kpNightMax = kpNow;
+      function finishOne() {
+        doneCount++;
+        if (doneCount < 2) return;
+        if (kpNow === null && bzNow === null) {
+          if (cb) cb(new Error('NOAA'));
+          return;
+        }
+        var nightCloud = null;
+        if (latestCloudHourly && latestCloudHourly.length) {
+          var now = new Date();
+          var cList = [];
+          for (var i = 0; i < latestCloudHourly.length; i++) {
+            var item = latestCloudHourly[i];
+            var diffH = (item.time.getTime() - now.getTime()) / 3600000;
+            var hr = item.time.getHours();
+            if (diffH >= -1 && diffH <= 16 && (hr >= 20 || hr <= 3) && typeof item.cloud === 'number') {
+              cList.push(item.cloud);
+            }
+          }
+          if (cList.length) {
+            var sumC = 0;
+            for (var j = 0; j < cList.length; j++) sumC += cList[j];
+            nightCloud = Math.round(sumC / cList.length);
           }
         }
-      }
 
-      let bzNow = null;
-      if (magRes.status === 'fulfilled' && Array.isArray(magRes.value) && magRes.value.length > 1) {
-        for (let i = magRes.value.length - 1; i >= 1; i--) {
-          const val = parseFloat(magRes.value[i][3]);
-          if (!isNaN(val)) {
-            bzNow = val;
-            break;
-          }
-        }
-      }
+        var effKp = Math.max(kpNow !== null ? kpNow : 0, (kpNightMax !== null ? kpNightMax : 0) * 0.85);
+        var geoScore = Math.min(100, Math.max(5, effKp * 18 + (bzNow !== null && bzNow < 0 ? Math.min(25, Math.abs(bzNow) * 3.5) : 0)));
+        var clearFactor = nightCloud !== null ? Math.max(0.15, 1 - (nightCloud / 100) * 0.82) : 0.7;
+        var chancePct = Math.min(99, Math.max(3, Math.round(geoScore * clearFactor)));
 
-      if (kpNow === null && bzNow === null) {
-        throw new Error('NOAA недоступен');
-      }
+        document.getElementById('auroraKpNow').textContent = kpNow !== null ? kpNow.toFixed(1) : '--';
+        document.getElementById('auroraKpNight').textContent = kpNightMax !== null ? kpNightMax.toFixed(1) : '--';
 
-      let nightCloud = null;
-      if (Array.isArray(latestCloudHourly) && latestCloudHourly.length) {
-        const now = new Date();
-        const cloudNight = latestCloudHourly.filter(pt => {
-          const diffH = (pt.time - now) / 3600000;
-          const hr = pt.time.getHours();
-          return diffH >= -1 && diffH <= 16 && (hr >= 20 || hr <= 3) && typeof pt.cloud === 'number';
-        });
-        if (cloudNight.length) {
-          nightCloud = Math.round(cloudNight.reduce((s, x) => s + x.cloud, 0) / cloudNight.length);
-        }
-      }
-
-      const effectiveKp = Math.max(kpNow ?? 0, (kpNightMax ?? 0) * 0.85);
-      let geoScore = Math.min(100, Math.max(5, effectiveKp * 18 + (bzNow !== null && bzNow < 0 ? Math.min(25, Math.abs(bzNow) * 3.5) : 0)));
-      const clearFactor = nightCloud !== null ? Math.max(0.15, 1 - (nightCloud / 100) * 0.82) : 0.7;
-      const chancePct = Math.min(99, Math.max(3, Math.round(geoScore * clearFactor)));
-
-      document.getElementById('auroraKpNow').textContent = kpNow !== null ? kpNow.toFixed(1) : '--';
-      document.getElementById('auroraKpNight').textContent = kpNightMax !== null ? kpNightMax.toFixed(1) : '--';
-      const bzEl = document.getElementById('auroraBz');
-      if (bzNow !== null) {
-        bzEl.textContent = `${bzNow > 0 ? '+' : ''}${bzNow.toFixed(1)}`;
-        bzEl.style.color = bzNow <= -5 ? 'var(--aurora-green)' : bzNow < 0 ? 'var(--accent-blue)' : 'var(--text-muted)';
-      } else {
-        bzEl.textContent = '--';
-      }
-
-      const chanceEl = document.getElementById('auroraChance');
-      chanceEl.textContent = `${chancePct}%`;
-      chanceEl.style.color = chancePct >= 55 ? 'var(--aurora-green)' : chancePct >= 25 ? 'var(--normal)' : 'var(--text-muted)';
-
-      const banner = document.getElementById('auroraBanner');
-      const verdictEl = document.getElementById('auroraVerdict');
-      const subEl = document.getElementById('auroraSub');
-
-      banner.classList.toggle('active-high', chancePct >= 50 || (kpNightMax ?? 0) >= 4.5);
-
-      if (chancePct >= 60) {
-        verdictEl.textContent = 'Высокий шанс увидеть сияние — можно смотреть небо!';
-      } else if (chancePct >= 30) {
-        verdictEl.textContent = 'Умеренный шанс сияния в тёмные часы';
-      } else if (nightCloud !== null && nightCloud >= 80) {
-        verdictEl.textContent = 'Небо затянуто облаками — вероятность увидеть слабая';
-      } else {
-        verdictEl.textContent = 'Спокойная обстановка — шанс на улице невысокий';
-      }
-
-      const bzInfo = describeBz(bzNow);
-      const cloudPart = nightCloud !== null ? `Облачность ночью ~${nightCloud}%` : 'Облачность уточняется';
-      subEl.textContent = `${bzInfo.text} · ${cloudPart}`;
-    }
-
-    async function loadElectricityPrices() {
-      let hours = [];
-
-      try {
-        const resp = await fetch('https://api.spot-hinta.fi/TodayAndDayForward');
-        if (!resp.ok) throw new Error('spot-hinta HTTP ' + resp.status);
-        const data = await resp.json();
-        const hourlyMap = new Map();
-        data.forEach(item => {
-          const dt = new Date(item.DateTime);
-          const hourKey = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), dt.getHours()).getTime();
-          const centsWithVat = item.PriceWithTax * 100;
-          if (!hourlyMap.has(hourKey)) hourlyMap.set(hourKey, []);
-          hourlyMap.get(hourKey).push(centsWithVat);
-        });
-        hours = Array.from(hourlyMap.entries())
-          .map(([ts, vals]) => ({
-            date: new Date(ts),
-            price: vals.reduce((a, b) => a + b, 0) / vals.length
-          }))
-          .sort((a, b) => a.date - b.date);
-      } catch (err1) {
-        console.warn('spot-hinta fallback:', err1);
-        const target = encodeURIComponent('https://api.porssisahko.net/v1/latest-prices.json');
-        const resp2 = await fetch(`https://api.allorigins.win/raw?url=${target}`);
-        if (!resp2.ok) throw new Error('Prices API unavailable');
-        const json2 = await resp2.json();
-        const hourlyMap = new Map();
-        (json2.prices || []).forEach(item => {
-          const dt = new Date(item.startDate);
-          const hourKey = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), dt.getHours()).getTime();
-          if (!hourlyMap.has(hourKey)) hourlyMap.set(hourKey, []);
-          hourlyMap.get(hourKey).push(item.price);
-        });
-        hours = Array.from(hourlyMap.entries())
-          .map(([ts, vals]) => ({
-            date: new Date(ts),
-            price: vals.reduce((a, b) => a + b, 0) / vals.length
-          }))
-          .sort((a, b) => a.date - b.date);
-      }
-
-      if (!hours.length) throw new Error('Нет данных по ценам');
-
-      const now = new Date();
-      const todayStartTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime();
-      const currentHourTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()).getTime();
-      const todayEndTs = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0).getTime();
-
-      const filteredHours = hours.filter(h => h.date.getTime() >= todayStartTs);
-      const todayHours = filteredHours.filter(h => h.date.getTime() < todayEndTs);
-      const currentEntry = filteredHours.find(h => h.date.getTime() === currentHourTs) || todayHours[0];
-
-      if (currentEntry) {
-        const p = currentEntry.price;
-        document.getElementById('priceNow').textContent = p.toFixed(2);
-        const card = document.getElementById('cardNow');
-        card.className = 'price-card ' + (p < CHEAP_LIMIT ? 'highlight-cheap' : p > PEAK_LIMIT ? 'highlight-peak' : 'highlight-normal');
-      }
-
-      if (todayHours.length) {
-        const prices = todayHours.map(h => h.price);
-        const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
-        const min = Math.min(...prices);
-        const max = Math.max(...prices);
-        document.getElementById('priceAvg').textContent = avg.toFixed(2);
-        document.getElementById('priceRange').textContent = `Мин ${min.toFixed(1)} · Макс ${max.toFixed(1)}`;
-      }
-
-      const upcoming = filteredHours.filter(h => h.date.getTime() >= currentHourTs);
-      if (upcoming.length >= 3) {
-        let bestIdx = 0;
-        let bestAvg = Infinity;
-        for (let i = 0; i <= upcoming.length - 3; i++) {
-          const avg3 = (upcoming[i].price + upcoming[i + 1].price + upcoming[i + 2].price) / 3;
-          if (avg3 < bestAvg) {
-            bestAvg = avg3;
-            bestIdx = i;
-          }
-        }
-        const startH = upcoming[bestIdx].date;
-        const endH = new Date(startH.getTime() + 3 * 3600000);
-        const fmt = d => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-        document.getElementById('bestWindow').textContent = `${fmt(startH)}–${fmt(endH)}`;
-        document.getElementById('bestWindowAvg').textContent = `Средн. ${bestAvg.toFixed(2)} ц/кВт·ч`;
-      }
-
-      renderChart(filteredHours, currentHourTs, todayEndTs);
-    }
-
-    function renderChart(hours, currentHourTs, todayEndTs) {
-      const chartArea = document.getElementById('chartArea');
-      const yAxis = document.getElementById('yAxis');
-      chartArea.innerHTML = '';
-      chartArea.appendChild(yAxis);
-
-      if (!hours.length) return;
-
-      const maxVal = Math.max(12, Math.ceil(Math.max(...hours.map(h => h.price)) / 3) * 3);
-      yAxis.innerHTML = '';
-      for (let i = 4; i >= 0; i--) {
-        const val = Math.round((maxVal / 4) * i);
-        yAxis.innerHTML += `<div>${val}</div>`;
-        if (i > 0) {
-          const line = document.createElement('div');
-          line.className = 'grid-line';
-          line.style.bottom = `${22 + ((chartArea.clientHeight - 44) * (i / 4))}px`;
-          chartArea.appendChild(line);
-        }
-      }
-
-      hours.forEach((h) => {
-        const ts = h.date.getTime();
-        const hr = h.date.getHours();
-        const isCurrent = ts === currentHourTs;
-        const isPast = ts < currentHourTs;
-        const isTomorrowStart = ts === todayEndTs;
-
-        const col = document.createElement('div');
-        col.className = 'bar-col';
-
-        if (isTomorrowStart) {
-          col.innerHTML += `
-            <div class="tomorrow-divider"></div>
-            <div class="tomorrow-badge">ЗАВТРА</div>
-          `;
+        var bzEl = document.getElementById('auroraBz');
+        if (bzNow !== null) {
+          bzEl.textContent = (bzNow > 0 ? '+' : '') + bzNow.toFixed(1);
+          bzEl.style.color = bzNow <= -5 ? 'var(--aurora-green)' : (bzNow < 0 ? 'var(--accent-blue)' : 'var(--text-muted)');
+        } else {
+          bzEl.textContent = '--';
         }
 
-        const heightPct = Math.max(3, Math.min(100, (Math.max(0, h.price) / maxVal) * 100));
-        const colorCls = h.price < CHEAP_LIMIT ? 'cheap' : h.price > PEAK_LIMIT ? 'peak' : 'normal';
+        var chEl = document.getElementById('auroraChance');
+        chEl.textContent = chancePct + '%';
+        chEl.style.color = chancePct >= 55 ? 'var(--aurora-green)' : (chancePct >= 25 ? 'var(--normal)' : 'var(--text-muted)');
 
-        const bar = document.createElement('div');
-        bar.className = `bar ${colorCls} ${isPast ? 'past' : ''} ${isCurrent ? 'current' : ''}`;
-        bar.style.height = `${heightPct}%`;
-
-        if (isCurrent) {
-          bar.innerHTML = `<div class="bar-val-tag">${h.price.toFixed(1)}</div>`;
+        var verdictEl = document.getElementById('auroraVerdict');
+        if (chancePct >= 60) {
+          verdictEl.textContent = 'Высокий шанс увидеть сияние — можно смотреть небо!';
+        } else if (chancePct >= 30) {
+          verdictEl.textContent = 'Умеренный шанс сияния в тёмные часы';
+        } else if (nightCloud !== null && nightCloud >= 80) {
+          verdictEl.textContent = 'Небо затянуто облаками — вероятность увидеть слабая';
+        } else {
+          verdictEl.textContent = 'Спокойная обстановка — шанс на улице невысокий';
         }
 
-        col.appendChild(bar);
+        var cloudTxt = nightCloud !== null ? ('Облачность ночью ~' + nightCloud + '%') : 'Облачность уточняется';
+        document.getElementById('auroraSub').textContent = describeBz(bzNow) + ' · ' + cloudTxt;
+        if (cb) cb(null);
+      }
 
-        if (hr % 3 === 0) {
-          const lbl = document.createElement('div');
-          lbl.className = 'bar-hour-label';
-          lbl.textContent = String(hr).padStart(2, '0');
-          col.appendChild(lbl);
+      httpGet('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json', 8000, function(err, raw) {
+        if (!err) {
+          try {
+            var arr = JSON.parse(raw);
+            var now = new Date();
+            var rows = [];
+            for (var i = 1; i < arr.length; i++) {
+              var dt = new Date(String(arr[i][0]).replace(' ', 'T') + 'Z');
+              var kp = parseFloat(arr[i][1]);
+              if (!isNaN(kp) && !isNaN(dt.getTime())) rows.push({ time: dt, kp: kp });
+            }
+            if (rows.length) {
+              var lastPast = rows[0];
+              var nightVals = [];
+              for (var j = 0; j < rows.length; j++) {
+                if (rows[j].time.getTime() <= now.getTime()) lastPast = rows[j];
+                var diffH = (rows[j].time.getTime() - now.getTime()) / 3600000;
+                var hr = rows[j].time.getHours();
+                if (diffH >= -1 && diffH <= 18 && (hr >= 18 || hr <= 4)) nightVals.push(rows[j].kp);
+              }
+              kpNow = lastPast.kp;
+              kpNightMax = nightVals.length ? Math.max.apply(null, nightVals) : kpNow;
+            }
+          } catch (e) {}
         }
+        finishOne();
+      });
 
-        chartArea.appendChild(col);
+      httpGet('https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json', 8000, function(err, raw) {
+        if (!err) {
+          try {
+            var arr = JSON.parse(raw);
+            for (var i = arr.length - 1; i >= 1; i--) {
+              var val = parseFloat(arr[i][3]);
+              if (!isNaN(val)) {
+                bzNow = val;
+                break;
+              }
+            }
+          } catch (e) {}
+        }
+        finishOne();
       });
     }
 
-    async function refreshAll() {
-      const dot = document.getElementById('statusDot');
-      const txt = document.getElementById('updateText');
-      const box = document.getElementById('updateBox');
+    function renderPriceHours(hours) {
+      if (!hours || !hours.length) return;
+      hours.sort(function(a, b) { return a.date.getTime() - b.date.getTime(); });
 
-      await Promise.allSettled([loadWeather(), loadElectricityPrices()]);
-      const auroraResult = await Promise.allSettled([loadAurora()]);
+      var now = new Date();
+      var todayStartTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime();
+      var curHourTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), 0, 0).getTime();
+      var todayEndTs = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0).getTime();
 
-      const nowStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-      dot.classList.remove('error');
-      box.classList.remove('has-error');
-      txt.textContent = auroraResult[0].status === 'rejected' ? `Обновлено ${nowStr} (NOAA офлайн)` : `Обновлено ${nowStr}`;
+      var filtered = [];
+      var todayList = [];
+      var curEntry = null;
+      for (var i = 0; i < hours.length; i++) {
+        var ts = hours[i].date.getTime();
+        if (ts >= todayStartTs) {
+          filtered.push(hours[i]);
+          if (ts < todayEndTs) todayList.push(hours[i]);
+          if (ts === curHourTs) curEntry = hours[i];
+        }
+      }
+      if (!curEntry && todayList.length) curEntry = todayList[0];
+
+      if (curEntry) {
+        var p = curEntry.price;
+        document.getElementById('priceNow').textContent = p.toFixed(2);
+        var card = document.getElementById('cardNow');
+        card.className = 'price-card ' + (p < CHEAP_LIMIT ? 'highlight-cheap' : (p > PEAK_LIMIT ? 'highlight-peak' : 'highlight-normal'));
+      }
+
+      if (todayList.length) {
+        var sum = 0;
+        var minP = todayList[0].price;
+        var maxP = todayList[0].price;
+        for (var j = 0; j < todayList.length; j++) {
+          var v = todayList[j].price;
+          sum += v;
+          if (v < minP) minP = v;
+          if (v > maxP) maxP = v;
+        }
+        document.getElementById('priceAvg').textContent = (sum / todayList.length).toFixed(2);
+        document.getElementById('priceRange').textContent = 'Мин ' + minP.toFixed(1) + ' · Макс ' + maxP.toFixed(1);
+      }
+
+      var upcoming = [];
+      for (var k = 0; k < filtered.length; k++) {
+        if (filtered[k].date.getTime() >= curHourTs) upcoming.push(filtered[k]);
+      }
+      if (upcoming.length >= 3) {
+        var bestIdx = 0;
+        var bestAvg = 999999;
+        for (var m = 0; m <= upcoming.length - 3; m++) {
+          var a3 = (upcoming[m].price + upcoming[m + 1].price + upcoming[m + 2].price) / 3;
+          if (a3 < bestAvg) {
+            bestAvg = a3;
+            bestIdx = m;
+          }
+        }
+        var sH = upcoming[bestIdx].date;
+        var eH = new Date(sH.getTime() + 3 * 3600000);
+        document.getElementById('bestWindow').textContent = ('0' + sH.getHours()).slice(-2) + ':00–' + ('0' + eH.getHours()).slice(-2) + ':00';
+        document.getElementById('bestWindowAvg').textContent = 'Средн. ' + bestAvg.toFixed(2) + ' ц/кВт·ч';
+      }
+
+      var chartArea = document.getElementById('chartArea');
+      var yAxis = document.getElementById('yAxis');
+      chartArea.innerHTML = '';
+      chartArea.appendChild(yAxis);
+      if (!filtered.length) return;
+
+      var maxRaw = 0;
+      for (var n = 0; n < filtered.length; n++) {
+        if (filtered[n].price > maxRaw) maxRaw = filtered[n].price;
+      }
+      var maxVal = Math.max(12, Math.ceil(maxRaw / 3) * 3);
+      yAxis.innerHTML = '';
+      for (var q = 4; q >= 0; q--) {
+        var yv = Math.round((maxVal / 4) * q);
+        yAxis.innerHTML += '<div>' + yv + '</div>';
+      }
+
+      for (var r = 0; r < filtered.length; r++) {
+        var hObj = filtered[r];
+        var hTs = hObj.date.getTime();
+        var hr = hObj.date.getHours();
+        var isCur = hTs === curHourTs;
+        var isPast = hTs < curHourTs;
+        var isTom = hTs === todayEndTs;
+
+        var col = document.createElement('div');
+        col.className = 'bar-col';
+        if (isTom) {
+          col.innerHTML += '<div class="tomorrow-divider"></div><div class="tomorrow-badge">ЗАВТРА</div>';
+        }
+
+        var pct = Math.max(3, Math.min(100, (Math.max(0, hObj.price) / maxVal) * 100));
+        var cCls = hObj.price < CHEAP_LIMIT ? 'cheap' : (hObj.price > PEAK_LIMIT ? 'peak' : 'normal');
+        var bar = document.createElement('div');
+        bar.className = 'bar ' + cCls + (isPast ? ' past' : '') + (isCur ? ' current' : '');
+        bar.style.height = pct + '%';
+        if (isCur) {
+          bar.innerHTML = '<div class="bar-val-tag">' + hObj.price.toFixed(1) + '</div>';
+        }
+        col.appendChild(bar);
+
+        if (hr % 3 === 0) {
+          var lbl = document.createElement('div');
+          lbl.className = 'bar-hour-label';
+          lbl.textContent = ('0' + hr).slice(-2);
+          col.appendChild(lbl);
+        }
+        chartArea.appendChild(col);
+      }
+    }
+
+    function loadElectricityPrices(cb) {
+      httpGet('https://api.spot-hinta.fi/TodayAndDayForward', 9000, function(err, raw) {
+        if (!err) {
+          try {
+            var arr = JSON.parse(raw);
+            var map = {};
+            for (var i = 0; i < arr.length; i++) {
+              var dt = new Date(arr[i].DateTime);
+              var key = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), dt.getHours(), 0, 0).getTime();
+              if (!map[key]) map[key] = [];
+              map[key].push(arr[i].PriceWithTax * 100);
+            }
+            var out = [];
+            for (var k in map) {
+              var vals = map[k];
+              var s = 0;
+              for (var j = 0; j < vals.length; j++) s += vals[j];
+              out.push({ date: new Date(parseInt(k, 10)), price: s / vals.length });
+            }
+            renderPriceHours(out);
+            if (cb) cb(null);
+            return;
+          } catch (e) {}
+        }
+
+        var proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://api.porssisahko.net/v1/latest-prices.json');
+        httpGet(proxyUrl, 9000, function(err2, raw2) {
+          if (err2) return cb && cb(err2);
+          try {
+            var json2 = JSON.parse(raw2);
+            var map2 = {};
+            var list = json2.prices || [];
+            for (var i2 = 0; i2 < list.length; i2++) {
+              var dt2 = new Date(list[i2].startDate);
+              var key2 = new Date(dt2.getFullYear(), dt2.getMonth(), dt2.getDate(), dt2.getHours(), 0, 0).getTime();
+              if (!map2[key2]) map2[key2] = [];
+              map2[key2].push(list[i2].price);
+            }
+            var out2 = [];
+            for (var k2 in map2) {
+              var vals2 = map2[k2];
+              var s2 = 0;
+              for (var j2 = 0; j2 < vals2.length; j2++) s2 += vals2[j2];
+              out2.push({ date: new Date(parseInt(k2, 10)), price: s2 / vals2.length });
+            }
+            renderPriceHours(out2);
+            if (cb) cb(null);
+          } catch (e2) {
+            if (cb) cb(e2);
+          }
+        });
+      });
+    }
+
+    function refreshAll() {
+      updateClock();
+      loadWeather(function() {
+        loadAurora(function() {});
+      });
+      loadElectricityPrices(function() {});
+      var now = new Date();
+      var hh = ('0' + now.getHours()).slice(-2);
+      var mm = ('0' + now.getMinutes()).slice(-2);
+      document.getElementById('updateText').textContent = 'Обновлено ' + hh + ':' + mm;
     }
 
     updateClock();
